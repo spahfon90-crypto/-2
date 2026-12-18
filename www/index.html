@@ -213,7 +213,7 @@
     <button role="tab" data-tab="entry" aria-selected="true">إدخال الدرجات</button>
     <button role="tab" data-tab="final" aria-selected="false">كشف المادة النهائي</button>
     <button role="tab" data-tab="all" aria-selected="false">كشف جميع المواد</button>
-    <button role="tab" data-tab="manage" aria-selected="false">الطلاب والمواد</button>
+    <button role="tab" data-tab="manage" aria-selected="false">إدارة الصفوف والطلاب والمواد</button>
     <button role="tab" data-tab="settings" aria-selected="false">الإعدادات</button>
   </nav>
 
@@ -221,10 +221,8 @@
   <section class="panel active" id="panel-entry">
     <div class="print-head" id="print-head-entry"></div>
     <div class="toolbar">
-      <div class="field">
-        <label for="entry-subject">المادة</label>
-        <select id="entry-subject"></select>
-      </div>
+      <div class="field"><label for="entry-class">الصف</label><select id="entry-class"></select></div>
+      <div class="field"><label for="entry-month">الشهر</label><select id="entry-month"><option value="0">الشهر الأول</option><option value="1">الشهر الثاني</option><option value="2">الشهر الثالث</option></select></div>
       <div class="seg-wrap">
         <span>الفصل</span>
         <div class="seg" id="entry-sem">
@@ -238,7 +236,7 @@
     </div>
     <div class="formula" id="entry-formula"></div>
     <div class="warn" id="entry-warn" role="alert"></div>
-    <p class="scroll-hint">مرّر الجدول أفقياً لعرض بقية الأشهر — عمود الاسم ثابت. اضغط Enter للانتقال إلى الطالب التالي في نفس العمود، وتُحفظ الدرجات تلقائياً على هذا الجهاز.</p>
+    <p class="scroll-hint">المواد أفقياً، واسم كل مادة في السطر الأول وتحتها خانات الواجب والمناقشة والمواظبة والاختبار والمجموع. أسماء الطلاب رأسياً. اضغط Enter للانتقال إلى الطالب التالي في العمود نفسه.</p>
     <div id="entry-body"></div>
   </section>
 
@@ -459,6 +457,8 @@ var ui = {
   tab:"entry",
   entrySubject: state.subjects.length ? state.subjects[0].id : null,
   entrySem:"s1",
+  entryMonth:0,
+  entryClass:"الكل",
   finalSubject: state.subjects.length ? state.subjects[0].id : null,
   finalSort:"name",
   allSort:"rank"
@@ -578,7 +578,7 @@ function renderSelects(){
     ui.entrySubject = state.subjects.length ? state.subjects[0].id : null;
   if(!state.subjects.some(function(x){ return x.id === ui.finalSubject; }))
     ui.finalSubject = state.subjects.length ? state.subjects[0].id : null;
-  fillSubjectSelect(document.getElementById("entry-subject"), ui.entrySubject);
+  
   fillSubjectSelect(document.getElementById("final-subject"), ui.finalSubject);
 }
 function printHeadHTML(title){
@@ -592,126 +592,66 @@ function printHeadHTML(title){
 }
 
 /* ---------- 1) Entry table ---------- */
-function gradeInput(studentId, monthIdx, field, value, max, label){
+function gradeInput(subjectId, studentId, monthIdx, field, value, max, label){
   var raw = parseNum(value);
   var invalid = raw != null && (raw < 0 || raw > max);
   return '<input class="grade' + (invalid ? " invalid" : "") + '" type="number" step="any" min="0" inputmode="decimal"' +
-    ' data-student="' + studentId + '" data-month="' + monthIdx + '" data-field="' + field + '"' +
+    ' data-subject="' + subjectId + '" data-student="' + studentId + '" data-month="' + monthIdx + '" data-field="' + field + '"' +
     ' value="' + esc(value) + '" aria-label="' + esc(label) + '"' +
     (invalid ? ' title="تجاوزت الدرجة القصوى (' + fmt(max) + ')"' : '') + ' />';
 }
 function renderEntry(){
-  var s = state.settings;
-  var mm = monthMax(), sm = semMax();
+  var s = state.settings, mm = monthMax(), sm = semMax(), mi = Number(ui.entryMonth || 0);
+  var classes = Array.from(new Set(state.students.map(function(st){return String(st.className||"").trim()||"غير محدد";})));
+  var classSelect = document.getElementById("entry-class");
+  classSelect.innerHTML = '<option value="الكل">كل الصفوف</option>' + classes.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>';}).join("");
+  if(classes.indexOf(ui.entryClass)<0 && ui.entryClass!=="الكل") ui.entryClass="الكل";
+  classSelect.value=ui.entryClass;
+  document.getElementById("entry-month").value=String(mi);
   document.getElementById("entry-formula").innerHTML =
-    "مجموع الشهر من <b>" + fmt(mm) + "</b> (واجب 20 + مناقشة 20 + مواظبة 20 + اختبار بوزن " + fmt(s.monthExamWeight) + ")" +
-    (s.monthExamMax !== s.monthExamWeight ? " — اختبار الشهر درجته القصوى <b>" + fmt(s.monthExamMax) + "</b> ويُحوَّل تناسبياً إلى " + fmt(s.monthExamWeight) : "") +
-    ". &nbsp;<b>المحصلة</b> = مجموع الأشهر الثلاثة من " + fmt(mm * 3) + " ÷ 15، فتكون من <b>20</b>" +
-    ". &nbsp;<b>مجموع الفصل</b> = المحصلة (20) + اختبار المادة" +
-    (s.finalExamMax !== s.finalExamWeight ? " (درجته القصوى " + fmt(s.finalExamMax) + " ويُحوَّل إلى " + fmt(s.finalExamWeight) + ")" : " من " + fmt(s.finalExamWeight)) +
-    " = من " + fmt(sm) + ".";
+    "درجات " + MONTH_NAMES[mi] + " لكل مادة: واجب 20 + مناقشة 20 + مواظبة 20 + اختبار بوزن " + fmt(s.monthExamWeight) +
+    "، والمجموع يُحسب تلقائياً من <b>" + fmt(mm) + "</b>. محصلة الفصل تُحسب من الأشهر الثلاثة وفق المعادلة المعتمدة.";
   document.getElementById("print-head-entry").innerHTML =
-    printHeadHTML("كشف درجات " + subjectName(ui.entrySubject) + " — " + SEM_NAMES[ui.entrySem]);
-
-  var body = document.getElementById("entry-body");
-  if(!state.subjects.length){
-    body.innerHTML = emptyStateHTML("لا توجد مواد بعد", "أضف مادة أولاً لتبدأ إدخال الدرجات.", "إضافة مادة", "manage");
-    document.getElementById("entry-warn").className = "warn";
-    return;
-  }
-  if(!state.students.length){
-    body.innerHTML = emptyStateHTML("لا يوجد طلاب بعد", "أضف أسماء الطلاب من قسم «الطلاب والمواد»، ثم عد هنا لإدخال درجاتهم في " + subjectName(ui.entrySubject) + ".", "إضافة الطلاب", "manage");
-    document.getElementById("entry-warn").className = "warn";
-    return;
-  }
-  var head1 = '<tr><th class="name-col" rowspan="2">الاسم</th>';
-  MONTH_NAMES.forEach(function(name, i){
-    head1 += '<th class="g-month' + (i === 1 ? " alt" : "") + '" colspan="5">' + name + '</th>';
-  });
-  head1 += '<th class="g-result" colspan="4">نتيجة ' + SEM_NAMES[ui.entrySem] + '</th></tr>';
-  var head2 = '<tr class="sub">';
-  for(var i = 0; i < 3; i++){
-    head2 += '<th>واجب<span class="max">من 20</span></th><th>مناقشة<span class="max">من 20</span></th>' +
-      '<th>مواظبة<span class="max">من 20</span></th>' +
-      '<th>اختبار<span class="max">من ' + fmt(s.monthExamMax) + (s.monthExamMax !== s.monthExamWeight ? " ← " + fmt(s.monthExamWeight) : "") + '</span></th>' +
-      '<th>المجموع<span class="max">من ' + fmt(mm) + '</span></th>';
-  }
-  head2 += '<th>مجموع الأشهر<span class="max">من ' + fmt(mm * 3) + '</span></th>' +
-    '<th>المحصلة<span class="max">من 20</span></th>' +
-    '<th>اختبار المادة<span class="max">من ' + fmt(s.finalExamMax) + (s.finalExamMax !== s.finalExamWeight ? " ← " + fmt(s.finalExamWeight) : "") + '</span></th>' +
-    '<th>مجموع الفصل<span class="max">من ' + fmt(sm) + '</span></th></tr>';
-
-  var rows = state.students.map(function(stu, idx){
-    var g = getGrade(ui.entrySubject, stu.id, false);
-    var data = g ? g[ui.entrySem] : emptySem();
-    var calc = calcSemester(ui.entrySubject, stu.id, ui.entrySem);
-    var cells = '<td class="name-col"><span class="idx num">' + (idx + 1) + '</span>' + esc(stu.name) + '</td>';
-    data.months.forEach(function(m, mi){
-      var cm = calc.months[mi];
-      cells += '<td>' + gradeInput(stu.id, mi, "hw", m.hw, HW_MAX, "واجب " + MONTH_NAMES[mi] + " — " + stu.name) + '</td>';
-      cells += '<td>' + gradeInput(stu.id, mi, "dis", m.dis, DIS_MAX, "مناقشة " + MONTH_NAMES[mi] + " — " + stu.name) + '</td>';
-      cells += '<td>' + gradeInput(stu.id, mi, "att", m.att, ATT_MAX, "مواظبة " + MONTH_NAMES[mi] + " — " + stu.name) + '</td>';
-      cells += '<td>' + gradeInput(stu.id, mi, "exam", m.exam, s.monthExamMax, "اختبار " + MONTH_NAMES[mi] + " — " + stu.name) +
-        '<span class="contrib" data-contrib="' + stu.id + '-' + mi + '">' +
-        (s.monthExamMax !== s.monthExamWeight && cm.examRaw != null ? "= " + fmt(cm.examContrib) : "") + '</span></td>';
-      cells += '<td class="calc-month num" data-calc="month-' + stu.id + '-' + mi + '">' + fmt(cm.total) + '</td>';
+    printHeadHTML("كشف " + MONTH_NAMES[mi] + " — " + SEM_NAMES[ui.entrySem]);
+  var body=document.getElementById("entry-body");
+  if(!state.subjects.length){body.innerHTML=emptyStateHTML("لا توجد مواد بعد","أضف مادة أولاً.","إضافة مادة","manage");return;}
+  var students=state.students.filter(function(st){return ui.entryClass==="الكل" || (String(st.className||"").trim()||"غير محدد")===ui.entryClass;});
+  if(!students.length){body.innerHTML=emptyStateHTML("لا يوجد طلاب في هذا الصف","أضف الأسماء وحدد الصف من قائمة Excel، أو اختر كل الصفوف.","إدارة الطلاب","manage");return;}
+  var head='<tr><th class="name-col" rowspan="2">اسم الطالب</th>';
+  state.subjects.forEach(function(sub,i){head+='<th class="g-month'+(i%2?" alt":"")+'" colspan="5">'+esc(sub.name)+'</th>';});
+  head+='</tr><tr class="sub">';
+  state.subjects.forEach(function(){head+='<th>الواجب<span class="max">20</span></th><th>المناقشة<span class="max">20</span></th><th>المواظبة<span class="max">20</span></th><th>الاختبار<span class="max">من '+fmt(s.monthExamMax)+'</span></th><th>المجموع<span class="max">من '+fmt(mm)+'</span></th>';});
+  head+='</tr>';
+  var rows=students.map(function(stu,idx){
+    var cells='<td class="name-col"><span class="idx num">'+(idx+1)+'</span>'+esc(stu.name)+'</td>';
+    state.subjects.forEach(function(sub){
+      var g=getGrade(sub.id,stu.id,false), sem=g?g[ui.entrySem]:emptySem(), m=sem.months[mi], calc=calcSemester(sub.id,stu.id,ui.entrySem);
+      cells+='<td>'+gradeInput(sub.id,stu.id,mi,"hw",m.hw,HW_MAX,"واجب "+sub.name+" — "+stu.name)+'</td>';
+      cells+='<td>'+gradeInput(sub.id,stu.id,mi,"dis",m.dis,DIS_MAX,"مناقشة "+sub.name+" — "+stu.name)+'</td>';
+      cells+='<td>'+gradeInput(sub.id,stu.id,mi,"att",m.att,ATT_MAX,"مواظبة "+sub.name+" — "+stu.name)+'</td>';
+      cells+='<td>'+gradeInput(sub.id,stu.id,mi,"exam",m.exam,s.monthExamMax,"اختبار "+sub.name+" — "+stu.name)+'</td>';
+      cells+='<td class="calc-month num" data-calc="month-'+sub.id+'-'+stu.id+'">'+fmt(calc.months[mi].total)+'</td>';
     });
-    cells += '<td class="calc num" data-calc="sum-' + stu.id + '">' + fmt(calc.monthsSum) + '</td>';
-    cells += '<td class="calc num" data-calc="mahsala-' + stu.id + '">' + fmt(calc.mahsala) + '</td>';
-    cells += '<td>' + gradeInput(stu.id, -1, "final", data.final, s.finalExamMax, "اختبار المادة — " + stu.name) +
-      '<span class="contrib" data-contrib="' + stu.id + '-final">' +
-      (s.finalExamMax !== s.finalExamWeight && calc.finalRaw != null ? "= " + fmt(calc.finalContrib) : "") + '</span></td>';
-    cells += '<td class="calc-final num" data-calc="total-' + stu.id + '">' + fmt(calc.total) + '</td>';
-    return '<tr data-row="' + stu.id + '">' + cells + '</tr>';
+    return '<tr data-row="'+stu.id+'">'+cells+'</tr>';
   }).join("");
-
-  body.innerHTML = '<div class="table-wrap"><table class="entry"><thead>' + head1 + head2 + '</thead><tbody>' +
-    rows + '</tbody><tfoot id="entry-foot"></tfoot></table></div>';
+  var minWidth=Math.max(900,190+state.subjects.length*360);
+  body.innerHTML='<div class="table-wrap"><table class="entry" style="min-width:'+minWidth+'px"><thead>'+head+'</thead><tbody>'+rows+'</tbody></table></div>';
   updateEntryComputed();
 }
 function updateEntryComputed(){
-  var s = state.settings;
-  var invalidTotal = 0;
-  var sums = { months:[0,0,0], sum:0, mahsala:0, final:0, total:0 };
-  state.students.forEach(function(stu){
-    var calc = calcSemester(ui.entrySubject, stu.id, ui.entrySem);
-    invalidTotal += calc.invalidCount;
-    calc.months.forEach(function(cm, mi){
-      var cell = document.querySelector('[data-calc="month-' + stu.id + '-' + mi + '"]');
-      if(cell) cell.textContent = fmt(cm.total);
-      var contrib = document.querySelector('[data-contrib="' + stu.id + '-' + mi + '"]');
-      if(contrib) contrib.textContent = (s.monthExamMax !== s.monthExamWeight && cm.examRaw != null) ? "= " + fmt(cm.examContrib) : "";
-      sums.months[mi] += cm.total;
+  var invalidTotal=0, mi=Number(ui.entryMonth||0);
+  var visible=state.students.filter(function(st){return ui.entryClass==="الكل" || (String(st.className||"").trim()||"غير محدد")===ui.entryClass;});
+  state.subjects.forEach(function(sub){
+    visible.forEach(function(stu){
+      var calc=calcSemester(sub.id,stu.id,ui.entrySem);
+      invalidTotal+=calc.invalidCount;
+      var cell=document.querySelector('[data-calc="month-'+sub.id+'-'+stu.id+'"]');
+      if(cell) cell.textContent=fmt(calc.months[mi].total);
     });
-    var set = function(key, val){
-      var el = document.querySelector('[data-calc="' + key + '-' + stu.id + '"]');
-      if(el) el.textContent = fmt(val);
-    };
-    set("sum", calc.monthsSum); set("mahsala", calc.mahsala); set("total", calc.total);
-    var fc = document.querySelector('[data-contrib="' + stu.id + '-final"]');
-    if(fc) fc.textContent = (s.finalExamMax !== s.finalExamWeight && calc.finalRaw != null) ? "= " + fmt(calc.finalContrib) : "";
-    sums.sum += calc.monthsSum; sums.mahsala += calc.mahsala;
-    sums.final += calc.finalContrib; sums.total += calc.total;
   });
-  var foot = document.getElementById("entry-foot");
-  if(foot && state.students.length){
-    var n = state.students.length;
-    var cells = '<td class="name-col">متوسط الطلاب</td>';
-    for(var i = 0; i < 3; i++){
-      cells += '<td></td><td></td><td></td><td></td><td class="num">' + fmt(sums.months[i] / n) + '</td>';
-    }
-    cells += '<td class="num">' + fmt(sums.sum / n) + '</td><td class="num">' + fmt(sums.mahsala / n) + '</td>' +
-      '<td class="num">' + fmt(sums.final / n) + '</td><td class="num">' + fmt(sums.total / n) + '</td>';
-    foot.innerHTML = '<tr>' + cells + '</tr>';
-  }
-  var warn = document.getElementById("entry-warn");
-  if(invalidTotal > 0){
-    warn.textContent = "تنبيه: توجد " + invalidTotal + " درجة تجاوزت الدرجة القصوى (مظللة بالأحمر). تُحسب مؤقتاً عند الحد الأقصى حتى تصححها.";
-    warn.className = "warn show";
-  } else {
-    warn.className = "warn";
-    warn.textContent = "";
-  }
+  var warn=document.getElementById("entry-warn");
+  if(invalidTotal>0){warn.textContent="تنبيه: توجد درجات تجاوزت الحد الأعلى، وقد تم تمييزها بالأحمر.";warn.className="warn show";}
+  else{warn.textContent="";warn.className="warn";}
 }
 
 /* ---------- 2) Final statement per subject ---------- */
@@ -1057,9 +997,8 @@ document.addEventListener("click", function(e){
   if(goto) switchTab(goto.dataset.goto);
   if(e.target.closest("[data-print]")) window.print();
 });
-document.getElementById("entry-subject").addEventListener("change", function(){
-  ui.entrySubject = this.value; renderEntry();
-});
+document.getElementById("entry-class").addEventListener("change",function(){ui.entryClass=this.value;renderEntry();});
+document.getElementById("entry-month").addEventListener("change",function(){ui.entryMonth=Number(this.value);renderEntry();});
 document.getElementById("final-subject").addEventListener("change", function(){
   ui.finalSubject = this.value; renderFinal();
 });
@@ -1082,30 +1021,23 @@ document.getElementById("entry-sem").addEventListener("click", function(e){
 /* Grade inputs: live calc + save, Enter moves down */
 var entryBody = document.getElementById("entry-body");
 entryBody.addEventListener("input", function(e){
-  var input = e.target.closest("input.grade");
-  if(!input) return;
-  var g = getGrade(ui.entrySubject, input.dataset.student, true);
-  var sem = g[ui.entrySem];
-  if(input.dataset.field === "final") sem.final = input.value;
-  else sem.months[Number(input.dataset.month)][input.dataset.field] = input.value;
-  var max = input.dataset.field === "final" ? state.settings.finalExamMax
-    : input.dataset.field === "exam" ? state.settings.monthExamMax : 20;
-  var raw = parseNum(input.value);
-  var invalid = raw != null && (raw < 0 || raw > max);
-  input.classList.toggle("invalid", invalid);
-  input.title = invalid ? "تجاوزت الدرجة القصوى (" + fmt(max) + ")" : "";
-  saveSoon();
-  updateEntryComputed();
+  var input=e.target.closest("input.grade"); if(!input) return;
+  var subjectId=input.dataset.subject, g=getGrade(subjectId,input.dataset.student,true), sem=g[ui.entrySem];
+  sem.months[Number(input.dataset.month)][input.dataset.field]=input.value;
+  var max=input.dataset.field==="exam"?state.settings.monthExamMax:20, raw=parseNum(input.value);
+  var invalid=raw!=null&&(raw<0||raw>max);
+  input.classList.toggle("invalid",invalid); input.title=invalid?"تجاوزت الدرجة القصوى ("+fmt(max)+")":"";
+  saveSoon(); updateEntryComputed();
 });
 entryBody.addEventListener("keydown", function(e){
-  var input = e.target.closest("input.grade");
-  if(!input || e.key !== "Enter") return;
+  var input=e.target.closest("input.grade"); if(!input||e.key!=="Enter") return;
   e.preventDefault();
-  var all = Array.prototype.slice.call(entryBody.querySelectorAll("input.grade"));
-  var cols = 13; /* 3 months x 4 inputs + final */
-  var next = all[all.indexOf(input) + cols];
-  if(next){ next.focus(); next.select(); }
+  var row=input.closest("tr"), nextRow=row&&row.nextElementSibling;
+  var inputs=row?Array.prototype.slice.call(row.querySelectorAll("input.grade")):[];
+  var next=nextRow&&nextRow.querySelectorAll("input.grade")[inputs.indexOf(input)];
+  if(next){next.focus();next.select();}
 });
+
 entryBody.addEventListener("focusin", function(e){
   var input = e.target.closest("input.grade");
   if(input) input.select();
