@@ -1,0 +1,1241 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>سجل درجات الفصلين</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#eef2f0; --surface:#ffffff; --surface-2:#f4f7f5; --ink:#14201c; --muted:#5c6f68;
+    --line:#d9e2dd; --brand:#0c6b5c; --brand-ink:#ffffff; --brand-soft:#e2f0ec;
+    --accent:#9a6410; --accent-soft:#f7ecda; --danger:#b3261e; --danger-soft:#fbe9e7;
+    --gold:#8a6108; --gold-soft:#f6e7bd; --silver-soft:#e6eae8; --bronze-soft:#f3ddc8;
+    --shadow:0 1px 2px rgba(20,32,28,.05),0 8px 24px -18px rgba(20,32,28,.35);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e1513; --surface:#17211e; --surface-2:#1d2a26; --ink:#e8f0ec; --muted:#9db3aa;
+      --line:#2a3a34; --brand:#2ea88d; --brand-ink:#08120f; --brand-soft:#17352d;
+      --accent:#e0a44a; --accent-soft:#372a15; --danger:#f08a83; --danger-soft:#3a1e1c;
+      --gold:#e8c56a; --gold-soft:#3d3312; --silver-soft:#2a3531; --bronze-soft:#3a2a18;
+      --shadow:0 1px 2px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+    font-size:16px; line-height:1.65;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  h1,h2,h3{font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif;line-height:1.35;margin:0}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .num{font-variant-numeric:tabular-nums}
+  .wrap{max-width:1240px;margin:0 auto;padding:18px 16px 56px}
+
+  .head{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;justify-content:space-between;padding:4px 2px 14px}
+  .head .big{font-family:"Readex Pro",sans-serif;font-size:1.3rem;font-weight:700}
+  .head .sub{color:var(--muted);font-size:.95rem}
+  .head .sub b{color:var(--ink);font-weight:600}
+  .saved{color:var(--brand);font-size:.88rem;font-weight:600}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
+  .stat .label{color:var(--muted);font-size:.88rem;font-weight:500}
+  .stat .value{font-family:"Readex Pro",sans-serif;font-size:1.45rem;font-weight:700;margin-top:2px}
+  .stat .value small{font-size:.85rem;font-weight:500;color:var(--muted)}
+  .stat.hero{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+  .stat.hero .label,.stat.hero .value small{color:inherit;opacity:.85}
+
+  .tabs{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:var(--shadow);position:sticky;top:10px;z-index:30}
+  .tabs button{flex:1;min-height:46px;border:0;border-radius:10px;background:transparent;font-weight:600;color:var(--muted);padding:8px 4px;font-size:.98rem}
+  .tabs button[aria-selected="true"]{background:var(--brand);color:var(--brand-ink)}
+  .panel{display:none;margin-top:18px}
+  .panel.active{display:block}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  .card h2{font-size:1.15rem;margin-bottom:4px}
+  .card .hint{color:var(--muted);font-size:.92rem;margin:0 0 16px}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+  .toolbar .spacer{flex:1}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .field label{font-weight:600;font-size:.92rem}
+  .field .sub{color:var(--muted);font-size:.8rem;font-weight:400}
+  .field input,.field select,.field textarea{min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 12px;width:100%}
+  .field textarea{min-height:110px;resize:vertical;line-height:1.7}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--brand);outline-offset:1px;border-color:var(--brand)}
+  .toolbar .field{min-width:190px}
+  .seg{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:5px}
+  .seg button{min-height:40px;border:0;border-radius:9px;background:transparent;font-weight:600;color:var(--muted);padding:6px 18px}
+  .seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}
+  .seg-wrap{display:flex;flex-direction:column;gap:5px}
+  .seg-wrap>span{font-weight:600;font-size:.92rem}
+
+  .btn{min-height:46px;padding:9px 20px;border-radius:12px;border:1px solid var(--brand);background:var(--brand);color:var(--brand-ink);font-weight:700}
+  .btn.ghost{background:var(--surface);color:var(--brand)}
+  .btn.plain{background:var(--surface);border-color:var(--line);color:var(--ink);font-weight:600}
+  .btn.danger{background:transparent;border-color:var(--line);color:var(--danger);font-weight:600}
+  .btn.danger.armed{background:var(--danger);border-color:var(--danger);color:#fff}
+  .btn.small{min-height:40px;padding:6px 14px;font-size:.92rem;border-radius:10px}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+
+  .formula{background:var(--brand-soft);border:1px dashed var(--brand);border-radius:14px;padding:13px 16px;margin-bottom:14px;font-size:.95rem}
+  .formula b{color:var(--brand)}
+  .warn{display:none;background:var(--danger-soft);color:var(--danger);border-radius:12px;padding:11px 15px;margin-bottom:14px;font-weight:600}
+  .warn.show{display:block}
+  .scroll-hint{color:var(--muted);font-size:.86rem;margin:0 2px 8px}
+
+  .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);max-height:74vh;-webkit-overflow-scrolling:touch}
+  table{border-collapse:separate;border-spacing:0;width:100%;font-size:.94rem}
+  table.entry{min-width:1240px}
+  table.final{min-width:920px}
+  table.all{min-width:760px}
+  th,td{padding:7px 8px;text-align:center;border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+  th:last-child,td:last-child{border-inline-end:0}
+  thead th{position:sticky;top:0;z-index:5;background:var(--surface-2);font-weight:700;height:44px}
+  thead tr.sub th{top:44px;z-index:5;font-size:.88rem;font-weight:600;color:var(--muted)}
+  thead th.g-month{background:var(--brand-soft);color:var(--brand);font-size:1rem}
+  thead th.g-month.alt{background:var(--accent-soft);color:var(--accent)}
+  thead th.g-result{background:var(--brand);color:var(--brand-ink);font-size:1rem}
+  thead th.g-sem2{background:var(--accent-soft);color:var(--accent);font-size:1rem}
+  th .max{display:block;font-size:.74rem;font-weight:500;opacity:.75}
+  td.name-col,th.name-col{position:sticky;right:0;z-index:4;background:var(--surface);text-align:right;min-width:185px;max-width:240px;white-space:normal;box-shadow:-8px 0 10px -8px rgba(20,32,28,.35)}
+  thead th.name-col{z-index:7;background:var(--surface-2)}
+  td.name-col .idx{color:var(--muted);font-size:.82rem;margin-inline-end:6px}
+  tbody tr:nth-child(even) td{background:var(--surface-2)}
+  tbody tr:nth-child(even) td.name-col{background:var(--surface-2)}
+  td.calc{font-weight:700;background:var(--brand-soft)!important;color:var(--brand)}
+  td.calc-month{font-weight:700;background:var(--accent-soft)!important}
+  td.calc-final{font-weight:700;background:var(--brand)!important;color:var(--brand-ink);font-size:1.02rem}
+  td .raw{display:block;font-size:.74rem;font-weight:500;color:var(--muted)}
+  td.calc-final .raw{color:inherit;opacity:.8}
+  tfoot td{font-weight:700;background:var(--surface-2);border-top:2px solid var(--line)}
+  tfoot td.name-col{background:var(--surface-2)}
+  input.grade{width:64px;min-height:40px;text-align:center;border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:5px 4px;font-variant-numeric:tabular-nums}
+  input.grade:focus{outline:2px solid var(--brand);outline-offset:1px;border-color:var(--brand)}
+  input.grade.invalid{border-color:var(--danger);background:var(--danger-soft);color:var(--danger);font-weight:700}
+  .contrib{display:block;font-size:.72rem;color:var(--muted);min-height:1em}
+  .rank-badge{display:inline-block;min-width:34px;padding:2px 10px;border-radius:999px;font-weight:700;background:var(--surface-2);border:1px solid var(--line)}
+  .rank-badge.r1{background:var(--gold-soft);color:var(--gold);border-color:var(--gold)}
+  .rank-badge.r2{background:var(--silver-soft)}
+  .rank-badge.r3{background:var(--bronze-soft)}
+
+  .empty-state{text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);padding:38px 18px}
+  .empty-state h3{color:var(--ink);margin-bottom:6px}
+  .empty-state p{margin:0 0 16px}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .add-row{display:grid;grid-template-columns:1fr auto;gap:8px}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+  .presets button{min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);font-weight:500}
+  .presets button:hover{border-color:var(--brand);color:var(--brand)}
+  .presets button:disabled{opacity:.45;cursor:default}
+  .list{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column}
+  .list li{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}
+  .list li:last-child{border-bottom:0}
+  .list .idx{color:var(--muted);font-size:.85rem;min-width:26px;text-align:center}
+  .list input{flex:1;min-width:0;min-height:42px;border:1px solid transparent;border-radius:9px;background:transparent;padding:6px 10px;font-weight:600}
+  .list input:hover{border-color:var(--line)}
+  .list input:focus{outline:2px solid var(--brand);border-color:var(--brand);background:var(--surface)}
+  .list .meta{color:var(--muted);font-size:.82rem;white-space:nowrap}
+  .icon-btn{flex:none;min-width:40px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--danger);font-weight:600;padding:4px 10px}
+  .icon-btn.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
+  .count-note{color:var(--muted);font-size:.88rem;margin-top:10px}
+  .example{background:var(--accent-soft);border-radius:12px;padding:11px 15px;margin-top:14px;font-size:.94rem}
+  .example b{color:var(--accent)}
+
+  .toast{position:fixed;inset-inline:0;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:flex;justify-content:center;pointer-events:none;z-index:60;padding:0 16px}
+  .toast span{background:var(--ink);color:var(--bg);border-radius:12px;padding:11px 20px;font-weight:600;box-shadow:var(--shadow);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;max-width:560px;text-align:center}
+  .toast.show span{opacity:1;transform:none}
+  .print-head{display:none}
+
+  @media (max-width:760px){
+    .stats{grid-template-columns:1fr 1fr}
+    .grid2,.grid3{grid-template-columns:1fr}
+    .tabs{display:grid;grid-template-columns:repeat(3,1fr)}
+    .tabs button{font-size:.92rem;padding:8px 2px}
+    .toolbar .field{min-width:0;flex:1 1 150px}
+    .card{padding:16px}
+    td.name-col,th.name-col{min-width:140px}
+  }
+  @media (prefers-reduced-motion:reduce){.toast span{transition:none}}
+
+  @page{size:landscape;margin:10mm}
+  @media print{
+    body{background:#fff;color:#000;padding:0;font-size:12px}
+    .wrap{max-width:none;padding:0}
+    .head,.stats,.tabs,.toolbar,.formula,.warn,.scroll-hint,.toast,.no-print{display:none!important}
+    .panel{display:none!important;margin:0}
+    .panel.active{display:block!important}
+    .print-head{display:block;text-align:center;margin-bottom:12px}
+    .print-head .school{font-size:1.15rem;font-weight:700}
+    .print-head .title{font-size:1.3rem;font-weight:700;margin:2px 0}
+    .print-head .meta{color:#444;font-size:.95rem}
+    .table-wrap{overflow:visible;max-height:none;border:1px solid #999;box-shadow:none;border-radius:0}
+    table{font-size:11px}
+    table.entry,table.final,table.all{min-width:0}
+    th,td{border-bottom:1px solid #bbb;border-inline-end:1px solid #bbb;padding:4px 3px}
+    thead th{position:static;background:#eee!important;color:#000!important;height:auto}
+    td.name-col,th.name-col{position:static;box-shadow:none;background:#fff!important;min-width:110px}
+    tbody tr:nth-child(even) td{background:#fff}
+    td.calc,td.calc-month,td.calc-final{background:#eee!important;color:#000!important}
+    input.grade{border:0;background:transparent;width:44px;min-height:0;padding:2px}
+    input.grade.invalid{background:transparent;color:#000}
+    .card{border:0;box-shadow:none;padding:0}
+    .rank-badge{border:1px solid #999;background:#fff!important;color:#000!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <div class="big">سجل درجات الفصلين</div>
+      <div class="sub" id="head-sub">واجب 20 + مناقشة 20 + مواظبة 20 + اختبار الشهر، والمحصلة من 20 (مجموع الأشهر الثلاثة ÷ 15)</div>
+    </div>
+    <div class="saved" id="saved-note" aria-live="polite"></div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <nav class="tabs" role="tablist" aria-label="أقسام السجل">
+    <button role="tab" data-tab="entry" aria-selected="true">إدخال الدرجات</button>
+    <button role="tab" data-tab="final" aria-selected="false">كشف المادة النهائي</button>
+    <button role="tab" data-tab="all" aria-selected="false">كشف جميع المواد</button>
+    <button role="tab" data-tab="manage" aria-selected="false">الطلاب والمواد</button>
+    <button role="tab" data-tab="settings" aria-selected="false">الإعدادات</button>
+  </nav>
+
+  <!-- 1) Grade entry -->
+  <section class="panel active" id="panel-entry">
+    <div class="print-head" id="print-head-entry"></div>
+    <div class="toolbar">
+      <div class="field">
+        <label for="entry-subject">المادة</label>
+        <select id="entry-subject"></select>
+      </div>
+      <div class="seg-wrap">
+        <span>الفصل</span>
+        <div class="seg" id="entry-sem">
+          <button data-sem="s1" aria-pressed="true">الفصل الأول</button>
+          <button data-sem="s2" aria-pressed="false">الفصل الثاني</button>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="entry-csv">تصدير CSV</button>
+      <button class="btn plain" data-print>طباعة الكشف</button>
+    </div>
+    <div class="formula" id="entry-formula"></div>
+    <div class="warn" id="entry-warn" role="alert"></div>
+    <p class="scroll-hint">مرّر الجدول أفقياً لعرض بقية الأشهر — عمود الاسم ثابت. اضغط Enter للانتقال إلى الطالب التالي في نفس العمود، وتُحفظ الدرجات تلقائياً على هذا الجهاز.</p>
+    <div id="entry-body"></div>
+  </section>
+
+  <!-- 2) Final statement per subject -->
+  <section class="panel" id="panel-final">
+    <div class="print-head" id="print-head-final"></div>
+    <div class="toolbar">
+      <div class="field">
+        <label for="final-subject">المادة</label>
+        <select id="final-subject"></select>
+      </div>
+      <div class="field">
+        <label for="final-sort">ترتيب العرض</label>
+        <select id="final-sort">
+          <option value="name">حسب ترتيب الأسماء</option>
+          <option value="total">حسب مجموع المادة</option>
+        </select>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="final-csv">تصدير CSV</button>
+      <button class="btn plain" data-print>طباعة الكشف</button>
+    </div>
+    <div class="formula" id="final-formula"></div>
+    <p class="scroll-hint">تُجلب درجات الفصلين تلقائياً من كشف إدخال الدرجات. مرّر الجدول أفقياً على الجوال — عمود الاسم ثابت.</p>
+    <div id="final-body"></div>
+  </section>
+
+  <!-- 3) All subjects -->
+  <section class="panel" id="panel-all">
+    <div class="print-head" id="print-head-all"></div>
+    <div class="toolbar">
+      <div class="field">
+        <label for="all-sort">ترتيب العرض</label>
+        <select id="all-sort">
+          <option value="rank">حسب الترتيب</option>
+          <option value="name">حسب ترتيب الأسماء</option>
+        </select>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="all-csv">تصدير CSV</button>
+      <button class="btn plain" data-print>طباعة الكشف</button>
+    </div>
+    <div class="formula" id="all-formula"></div>
+    <p class="scroll-hint">المتعادلون في المجموع الكلي يأخذون نفس الترتيب. مرّر الجدول أفقياً على الجوال — عمود الاسم ثابت.</p>
+    <div id="all-body"></div>
+  </section>
+
+  <!-- 4) Students & subjects -->
+  <section class="panel" id="panel-manage">
+    <div class="grid2">
+      <div class="card">
+        <h2>الطلاب</h2>
+        <p class="hint">أضف طالباً واحداً، أو الصق قائمة الأسماء دفعة واحدة (كل اسم في سطر). يمكنك تعديل أي اسم مباشرة من القائمة.</p>
+        <div class="add-row">
+          <div class="field">
+            <label for="new-student" class="sub" style="font-size:.92rem;color:var(--ink);font-weight:600">اسم الطالب</label>
+            <input id="new-student" type="text" placeholder="مثال: محمد أحمد" autocomplete="off" />
+          </div>
+          <button class="btn" id="add-student" style="align-self:end">إضافة</button>
+        </div>
+        <div class="field" style="margin-top:14px">
+          <label for="bulk-students">إضافة جماعية <span class="sub">(كل اسم في سطر مستقل)</span></label>
+          <textarea id="bulk-students" placeholder="محمد أحمد&#10;علي حسن&#10;سارة خالد"></textarea>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" id="add-bulk">إضافة الأسماء</button>
+        </div>
+        <ul class="list" id="student-list"></ul>
+        <p class="count-note" id="student-count"></p>
+      </div>
+
+      <div class="card">
+        <h2>المواد</h2>
+        <p class="hint">بدأنا بمادة القرآن، وأضف بقية المواد من الأزرار الجاهزة أو اكتب اسم مادة جديدة. حذف مادة يحذف درجاتها أيضاً.</p>
+        <div class="add-row">
+          <div class="field">
+            <label for="new-subject" style="font-size:.92rem;font-weight:600">اسم المادة</label>
+            <input id="new-subject" type="text" placeholder="مثال: الرياضيات" autocomplete="off" />
+          </div>
+          <button class="btn" id="add-subject" style="align-self:end">إضافة</button>
+        </div>
+        <div class="presets" id="subject-presets"></div>
+        <ul class="list" id="subject-list"></ul>
+        <p class="count-note" id="subject-count"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5) Settings -->
+  <section class="panel" id="panel-settings">
+    <div class="grid2">
+      <div class="card">
+        <h2>درجات الاختبار — يضعها المستخدم</h2>
+        <p class="hint">الواجب 20 والمناقشة 20 والمواظبة 20 ثابتة، والمحصلة من 20 (مجموع الأشهر الثلاثة ÷ 15). أما الاختبار فتحدد درجته القصوى ووزنه بنفسك، ويُحوَّل تناسبياً إذا اختلفا.</p>
+        <h3 style="font-size:1rem;margin-bottom:10px">اختبار الشهر</h3>
+        <div class="grid2" style="gap:12px">
+          <div class="field">
+            <label for="set-month-max">الدرجة القصوى للاختبار</label>
+            <input id="set-month-max" type="number" min="1" step="any" inputmode="decimal" />
+            <span class="sub">الدرجة التي تضعها للطالب، مثل 40 أو 100</span>
+          </div>
+          <div class="field">
+            <label for="set-month-weight">وزنه في مجموع الشهر</label>
+            <input id="set-month-weight" type="number" min="1" step="any" inputmode="decimal" />
+            <span class="sub">افتراضياً 40 ليكون مجموع الشهر 100</span>
+          </div>
+        </div>
+        <div class="example" id="month-example"></div>
+
+        <h3 style="font-size:1rem;margin:22px 0 10px">اختبار المادة (نهاية الفصل)</h3>
+        <div class="grid2" style="gap:12px">
+          <div class="field">
+            <label for="set-final-max">الدرجة القصوى للاختبار</label>
+            <input id="set-final-max" type="number" min="1" step="any" inputmode="decimal" />
+            <span class="sub">الدرجة التي تضعها للطالب، افتراضياً من 30</span>
+          </div>
+          <div class="field">
+            <label for="set-final-weight">وزنه في مجموع الفصل</label>
+            <input id="set-final-weight" type="number" min="1" step="any" inputmode="decimal" />
+            <span class="sub">افتراضياً 30 ليكون مجموع الفصل 50 (محصلة 20 + اختبار 30)</span>
+          </div>
+        </div>
+        <div class="example" id="final-example"></div>
+        <div class="formula" id="settings-formula" style="margin:16px 0 0"></div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>بيانات الكشف</h2>
+          <p class="hint">تظهر في أعلى الكشف عند الطباعة. كلها اختيارية.</p>
+          <div class="field" style="margin-bottom:12px">
+            <label for="set-school">المدرسة</label>
+            <input id="set-school" type="text" placeholder="اسم المدرسة" autocomplete="off" />
+          </div>
+          <div class="grid2" style="gap:12px">
+            <div class="field">
+              <label for="set-class">الصف / الشعبة</label>
+              <input id="set-class" type="text" placeholder="مثال: الخامس / أ" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="set-year">العام الدراسي</label>
+              <input id="set-year" type="text" placeholder="مثال: 1448هـ" autocomplete="off" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <h2>النسخة الاحتياطية</h2>
+          <p class="hint">البيانات محفوظة تلقائياً على هذا الجهاز والمتصفح. نزّل نسخة احتياطية لنقلها إلى جهاز آخر أو الاحتفاظ بها بأمان.</p>
+          <div class="actions" style="margin-top:0">
+            <button class="btn ghost" id="export-json">تنزيل نسخة احتياطية</button>
+            <button class="btn plain" id="import-json-btn">استيراد نسخة</button>
+            <input type="file" id="import-json" accept="application/json,.json" hidden />
+          </div>
+          <div class="actions">
+            <button class="btn danger" id="clear-all">مسح كل البيانات</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" aria-live="polite"><span></span></div>
+
+<script>
+(function(){
+"use strict";
+var LS_KEY = "gradebook-two-semesters-v1";
+var HW_MAX = 20, DIS_MAX = 20, ATT_MAX = 20, MAHSALA_MAX = 20;
+var PRESET_SUBJECTS = ["القرآن","التربية الإسلامية","اللغة العربية","الرياضيات","العلوم","الاجتماعيات","اللغة الإنجليزية","الحاسوب","التربية الفنية","التربية البدنية"];
+var MONTH_NAMES = ["الشهر الأول","الشهر الثاني","الشهر الثالث"];
+var SEM_NAMES = {s1:"الفصل الأول", s2:"الفصل الثاني"};
+
+function uid(){ return "id" + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function defaultState(){
+  return {
+    settings:{ monthExamMax:40, monthExamWeight:40, finalExamMax:30, finalExamWeight:30, school:"", className:"", year:"" },
+    students:[],
+    subjects:[{id:uid(), name:"القرآن"}],
+    grades:{}
+  };
+}
+var state = load();
+function load(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      var parsed = JSON.parse(raw);
+      if(parsed && parsed.settings && Array.isArray(parsed.students) && Array.isArray(parsed.subjects)){
+        if(!parsed.grades) parsed.grades = {};
+        return parsed;
+      }
+    }
+  }catch(e){}
+  return defaultState();
+}
+var saveTimer = null;
+function save(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+  var note = document.getElementById("saved-note");
+  var t = new Date();
+  var hh = t.getHours(), mm = ("0"+t.getMinutes()).slice(-2);
+  var suffix = hh >= 12 ? "م" : "ص";
+  hh = hh % 12; if(hh === 0) hh = 12;
+  note.textContent = "حُفظ تلقائياً على هذا الجهاز · " + hh + ":" + mm + " " + suffix;
+}
+function saveSoon(){ clearTimeout(saveTimer); saveTimer = setTimeout(save, 250); }
+
+var ui = {
+  tab:"entry",
+  entrySubject: state.subjects.length ? state.subjects[0].id : null,
+  entrySem:"s1",
+  finalSubject: state.subjects.length ? state.subjects[0].id : null,
+  finalSort:"name",
+  allSort:"rank"
+};
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function fmt(n){
+  if(!isFinite(n)) return "0";
+  var r = Math.round(n * 100) / 100;
+  var s = r.toFixed(2);
+  if(s.indexOf(".") >= 0) s = s.replace(/0+$/,"").replace(/\.$/,"");
+  return s;
+}
+function parseNum(v){
+  if(v === "" || v == null) return null;
+  var n = parseFloat(String(v).replace(/[٠-٩]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩".indexOf(d); }).replace("٫","."));
+  return isFinite(n) ? n : null;
+}
+function monthMax(){ return HW_MAX + DIS_MAX + ATT_MAX + state.settings.monthExamWeight; }
+function semMax(){ return MAHSALA_MAX + state.settings.finalExamWeight; }
+function subjectMax(){ return semMax() * 2; }
+
+function emptySem(){
+  return { months:[{hw:"",dis:"",att:"",exam:""},{hw:"",dis:"",att:"",exam:""},{hw:"",dis:"",att:"",exam:""}], final:"" };
+}
+function getGrade(subjectId, studentId, create){
+  if(!state.grades[subjectId]){ if(!create) return null; state.grades[subjectId] = {}; }
+  if(!state.grades[subjectId][studentId]){
+    if(!create) return null;
+    state.grades[subjectId][studentId] = { s1:emptySem(), s2:emptySem() };
+  }
+  return state.grades[subjectId][studentId];
+}
+function capped(raw, max){
+  if(raw == null) return { value:0, invalid:false, entered:false };
+  var invalid = raw < 0 || raw > max;
+  return { value: Math.min(Math.max(raw, 0), max), invalid:invalid, entered:true };
+}
+function calcSemester(subjectId, studentId, sem){
+  var g = getGrade(subjectId, studentId, false);
+  var data = g ? g[sem] : emptySem();
+  var s = state.settings;
+  var invalidCount = 0;
+  var months = data.months.map(function(m){
+    var hw = capped(parseNum(m.hw), HW_MAX);
+    var dis = capped(parseNum(m.dis), DIS_MAX);
+    var att = capped(parseNum(m.att), ATT_MAX);
+    var examRaw = parseNum(m.exam);
+    var exam = capped(examRaw, s.monthExamMax);
+    var examContrib = s.monthExamMax > 0 ? exam.value / s.monthExamMax * s.monthExamWeight : 0;
+    [hw,dis,att,exam].forEach(function(x){ if(x.invalid) invalidCount++; });
+    return {
+      hw:hw, dis:dis, att:att, exam:exam, examRaw:examRaw, examContrib:examContrib,
+      total: hw.value + dis.value + att.value + examContrib
+    };
+  });
+  var monthsSum = months.reduce(function(a,m){ return a + m.total; }, 0);
+  var mahsala = monthMax() > 0 ? monthsSum / (monthMax() * 3) * MAHSALA_MAX : 0;
+  var finalRaw = parseNum(data.final);
+  var fin = capped(finalRaw, s.finalExamMax);
+  if(fin.invalid) invalidCount++;
+  var finalContrib = s.finalExamMax > 0 ? fin.value / s.finalExamMax * s.finalExamWeight : 0;
+  return {
+    months:months, monthsSum:monthsSum, mahsala:mahsala,
+    finalRaw:finalRaw, final:fin, finalContrib:finalContrib,
+    total: mahsala + finalContrib, invalidCount:invalidCount
+  };
+}
+function calcSubject(subjectId, studentId){
+  var s1 = calcSemester(subjectId, studentId, "s1");
+  var s2 = calcSemester(subjectId, studentId, "s2");
+  var grand = s1.total + s2.total;
+  return { s1:s1, s2:s2, grand:grand, pct: subjectMax() > 0 ? grand / subjectMax() * 100 : 0 };
+}
+function subjectName(id){
+  var f = state.subjects.filter(function(x){ return x.id === id; })[0];
+  return f ? f.name : "";
+}
+function toast(msg){
+  var el = document.getElementById("toast");
+  el.querySelector("span").textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ el.classList.remove("show"); }, 3200);
+}
+function emptyStateHTML(title, text, btnLabel, btnTab){
+  return '<div class="empty-state"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>' +
+    (btnLabel ? '<button class="btn" data-goto="' + btnTab + '">' + esc(btnLabel) + '</button>' : '') + '</div>';
+}
+
+/* ---------- Header stats ---------- */
+function renderStats(){
+  var s = state.settings;
+  document.getElementById("stats").innerHTML =
+    '<div class="stat"><div class="label">عدد الطلاب</div><div class="value num">' + state.students.length + '</div></div>' +
+    '<div class="stat"><div class="label">عدد المواد</div><div class="value num">' + state.subjects.length + '</div></div>' +
+    '<div class="stat"><div class="label">مجموع الشهر</div><div class="value num">' + fmt(monthMax()) + ' <small>= 20+20+20+' + fmt(s.monthExamWeight) + '</small></div></div>' +
+    '<div class="stat hero"><div class="label">مجموع الفصل</div><div class="value num">' + fmt(semMax()) + ' <small>= محصلة 20 + اختبار ' + fmt(s.finalExamWeight) + '</small></div></div>';
+  var bits = [];
+  if(s.school) bits.push("<b>" + esc(s.school) + "</b>");
+  if(s.className) bits.push(esc(s.className));
+  if(s.year) bits.push(esc(s.year));
+  document.getElementById("head-sub").innerHTML = bits.length ? bits.join(" · ") :
+    "واجب 20 + مناقشة 20 + مواظبة 20 + اختبار الشهر، والمحصلة من 20 (مجموع الأشهر الثلاثة ÷ 15)";
+}
+function fillSubjectSelect(el, selected){
+  el.innerHTML = state.subjects.map(function(sub){
+    return '<option value="' + sub.id + '"' + (sub.id === selected ? " selected" : "") + '>' + esc(sub.name) + '</option>';
+  }).join("");
+}
+function renderSelects(){
+  if(!state.subjects.some(function(x){ return x.id === ui.entrySubject; }))
+    ui.entrySubject = state.subjects.length ? state.subjects[0].id : null;
+  if(!state.subjects.some(function(x){ return x.id === ui.finalSubject; }))
+    ui.finalSubject = state.subjects.length ? state.subjects[0].id : null;
+  fillSubjectSelect(document.getElementById("entry-subject"), ui.entrySubject);
+  fillSubjectSelect(document.getElementById("final-subject"), ui.finalSubject);
+}
+function printHeadHTML(title){
+  var s = state.settings;
+  var meta = [];
+  if(s.className) meta.push("الصف: " + esc(s.className));
+  if(s.year) meta.push("العام الدراسي: " + esc(s.year));
+  return (s.school ? '<div class="school">' + esc(s.school) + '</div>' : '') +
+    '<div class="title">' + esc(title) + '</div>' +
+    (meta.length ? '<div class="meta">' + meta.join(" &nbsp;·&nbsp; ") + '</div>' : '');
+}
+
+/* ---------- 1) Entry table ---------- */
+function gradeInput(studentId, monthIdx, field, value, max, label){
+  var raw = parseNum(value);
+  var invalid = raw != null && (raw < 0 || raw > max);
+  return '<input class="grade' + (invalid ? " invalid" : "") + '" type="number" step="any" min="0" inputmode="decimal"' +
+    ' data-student="' + studentId + '" data-month="' + monthIdx + '" data-field="' + field + '"' +
+    ' value="' + esc(value) + '" aria-label="' + esc(label) + '"' +
+    (invalid ? ' title="تجاوزت الدرجة القصوى (' + fmt(max) + ')"' : '') + ' />';
+}
+function renderEntry(){
+  var s = state.settings;
+  var mm = monthMax(), sm = semMax();
+  document.getElementById("entry-formula").innerHTML =
+    "مجموع الشهر من <b>" + fmt(mm) + "</b> (واجب 20 + مناقشة 20 + مواظبة 20 + اختبار بوزن " + fmt(s.monthExamWeight) + ")" +
+    (s.monthExamMax !== s.monthExamWeight ? " — اختبار الشهر درجته القصوى <b>" + fmt(s.monthExamMax) + "</b> ويُحوَّل تناسبياً إلى " + fmt(s.monthExamWeight) : "") +
+    ". &nbsp;<b>المحصلة</b> = مجموع الأشهر الثلاثة من " + fmt(mm * 3) + " ÷ 15، فتكون من <b>20</b>" +
+    ". &nbsp;<b>مجموع الفصل</b> = المحصلة (20) + اختبار المادة" +
+    (s.finalExamMax !== s.finalExamWeight ? " (درجته القصوى " + fmt(s.finalExamMax) + " ويُحوَّل إلى " + fmt(s.finalExamWeight) + ")" : " من " + fmt(s.finalExamWeight)) +
+    " = من " + fmt(sm) + ".";
+  document.getElementById("print-head-entry").innerHTML =
+    printHeadHTML("كشف درجات " + subjectName(ui.entrySubject) + " — " + SEM_NAMES[ui.entrySem]);
+
+  var body = document.getElementById("entry-body");
+  if(!state.subjects.length){
+    body.innerHTML = emptyStateHTML("لا توجد مواد بعد", "أضف مادة أولاً لتبدأ إدخال الدرجات.", "إضافة مادة", "manage");
+    document.getElementById("entry-warn").className = "warn";
+    return;
+  }
+  if(!state.students.length){
+    body.innerHTML = emptyStateHTML("لا يوجد طلاب بعد", "أضف أسماء الطلاب من قسم «الطلاب والمواد»، ثم عد هنا لإدخال درجاتهم في " + subjectName(ui.entrySubject) + ".", "إضافة الطلاب", "manage");
+    document.getElementById("entry-warn").className = "warn";
+    return;
+  }
+  var head1 = '<tr><th class="name-col" rowspan="2">الاسم</th>';
+  MONTH_NAMES.forEach(function(name, i){
+    head1 += '<th class="g-month' + (i === 1 ? " alt" : "") + '" colspan="5">' + name + '</th>';
+  });
+  head1 += '<th class="g-result" colspan="4">نتيجة ' + SEM_NAMES[ui.entrySem] + '</th></tr>';
+  var head2 = '<tr class="sub">';
+  for(var i = 0; i < 3; i++){
+    head2 += '<th>واجب<span class="max">من 20</span></th><th>مناقشة<span class="max">من 20</span></th>' +
+      '<th>مواظبة<span class="max">من 20</span></th>' +
+      '<th>اختبار<span class="max">من ' + fmt(s.monthExamMax) + (s.monthExamMax !== s.monthExamWeight ? " ← " + fmt(s.monthExamWeight) : "") + '</span></th>' +
+      '<th>المجموع<span class="max">من ' + fmt(mm) + '</span></th>';
+  }
+  head2 += '<th>مجموع الأشهر<span class="max">من ' + fmt(mm * 3) + '</span></th>' +
+    '<th>المحصلة<span class="max">من 20</span></th>' +
+    '<th>اختبار المادة<span class="max">من ' + fmt(s.finalExamMax) + (s.finalExamMax !== s.finalExamWeight ? " ← " + fmt(s.finalExamWeight) : "") + '</span></th>' +
+    '<th>مجموع الفصل<span class="max">من ' + fmt(sm) + '</span></th></tr>';
+
+  var rows = state.students.map(function(stu, idx){
+    var g = getGrade(ui.entrySubject, stu.id, false);
+    var data = g ? g[ui.entrySem] : emptySem();
+    var calc = calcSemester(ui.entrySubject, stu.id, ui.entrySem);
+    var cells = '<td class="name-col"><span class="idx num">' + (idx + 1) + '</span>' + esc(stu.name) + '</td>';
+    data.months.forEach(function(m, mi){
+      var cm = calc.months[mi];
+      cells += '<td>' + gradeInput(stu.id, mi, "hw", m.hw, HW_MAX, "واجب " + MONTH_NAMES[mi] + " — " + stu.name) + '</td>';
+      cells += '<td>' + gradeInput(stu.id, mi, "dis", m.dis, DIS_MAX, "مناقشة " + MONTH_NAMES[mi] + " — " + stu.name) + '</td>';
+      cells += '<td>' + gradeInput(stu.id, mi, "att", m.att, ATT_MAX, "مواظبة " + MONTH_NAMES[mi] + " — " + stu.name) + '</td>';
+      cells += '<td>' + gradeInput(stu.id, mi, "exam", m.exam, s.monthExamMax, "اختبار " + MONTH_NAMES[mi] + " — " + stu.name) +
+        '<span class="contrib" data-contrib="' + stu.id + '-' + mi + '">' +
+        (s.monthExamMax !== s.monthExamWeight && cm.examRaw != null ? "= " + fmt(cm.examContrib) : "") + '</span></td>';
+      cells += '<td class="calc-month num" data-calc="month-' + stu.id + '-' + mi + '">' + fmt(cm.total) + '</td>';
+    });
+    cells += '<td class="calc num" data-calc="sum-' + stu.id + '">' + fmt(calc.monthsSum) + '</td>';
+    cells += '<td class="calc num" data-calc="mahsala-' + stu.id + '">' + fmt(calc.mahsala) + '</td>';
+    cells += '<td>' + gradeInput(stu.id, -1, "final", data.final, s.finalExamMax, "اختبار المادة — " + stu.name) +
+      '<span class="contrib" data-contrib="' + stu.id + '-final">' +
+      (s.finalExamMax !== s.finalExamWeight && calc.finalRaw != null ? "= " + fmt(calc.finalContrib) : "") + '</span></td>';
+    cells += '<td class="calc-final num" data-calc="total-' + stu.id + '">' + fmt(calc.total) + '</td>';
+    return '<tr data-row="' + stu.id + '">' + cells + '</tr>';
+  }).join("");
+
+  body.innerHTML = '<div class="table-wrap"><table class="entry"><thead>' + head1 + head2 + '</thead><tbody>' +
+    rows + '</tbody><tfoot id="entry-foot"></tfoot></table></div>';
+  updateEntryComputed();
+}
+function updateEntryComputed(){
+  var s = state.settings;
+  var invalidTotal = 0;
+  var sums = { months:[0,0,0], sum:0, mahsala:0, final:0, total:0 };
+  state.students.forEach(function(stu){
+    var calc = calcSemester(ui.entrySubject, stu.id, ui.entrySem);
+    invalidTotal += calc.invalidCount;
+    calc.months.forEach(function(cm, mi){
+      var cell = document.querySelector('[data-calc="month-' + stu.id + '-' + mi + '"]');
+      if(cell) cell.textContent = fmt(cm.total);
+      var contrib = document.querySelector('[data-contrib="' + stu.id + '-' + mi + '"]');
+      if(contrib) contrib.textContent = (s.monthExamMax !== s.monthExamWeight && cm.examRaw != null) ? "= " + fmt(cm.examContrib) : "";
+      sums.months[mi] += cm.total;
+    });
+    var set = function(key, val){
+      var el = document.querySelector('[data-calc="' + key + '-' + stu.id + '"]');
+      if(el) el.textContent = fmt(val);
+    };
+    set("sum", calc.monthsSum); set("mahsala", calc.mahsala); set("total", calc.total);
+    var fc = document.querySelector('[data-contrib="' + stu.id + '-final"]');
+    if(fc) fc.textContent = (s.finalExamMax !== s.finalExamWeight && calc.finalRaw != null) ? "= " + fmt(calc.finalContrib) : "";
+    sums.sum += calc.monthsSum; sums.mahsala += calc.mahsala;
+    sums.final += calc.finalContrib; sums.total += calc.total;
+  });
+  var foot = document.getElementById("entry-foot");
+  if(foot && state.students.length){
+    var n = state.students.length;
+    var cells = '<td class="name-col">متوسط الطلاب</td>';
+    for(var i = 0; i < 3; i++){
+      cells += '<td></td><td></td><td></td><td></td><td class="num">' + fmt(sums.months[i] / n) + '</td>';
+    }
+    cells += '<td class="num">' + fmt(sums.sum / n) + '</td><td class="num">' + fmt(sums.mahsala / n) + '</td>' +
+      '<td class="num">' + fmt(sums.final / n) + '</td><td class="num">' + fmt(sums.total / n) + '</td>';
+    foot.innerHTML = '<tr>' + cells + '</tr>';
+  }
+  var warn = document.getElementById("entry-warn");
+  if(invalidTotal > 0){
+    warn.textContent = "تنبيه: توجد " + invalidTotal + " درجة تجاوزت الدرجة القصوى (مظللة بالأحمر). تُحسب مؤقتاً عند الحد الأقصى حتى تصححها.";
+    warn.className = "warn show";
+  } else {
+    warn.className = "warn";
+    warn.textContent = "";
+  }
+}
+
+/* ---------- 2) Final statement per subject ---------- */
+function examCell(calcSem){
+  var s = state.settings;
+  var raw = (s.finalExamMax !== s.finalExamWeight && calcSem.finalRaw != null)
+    ? '<span class="raw">درجته ' + fmt(calcSem.finalRaw) + ' من ' + fmt(s.finalExamMax) + '</span>' : "";
+  return fmt(calcSem.finalContrib) + raw;
+}
+function renderFinal(){
+  var s = state.settings;
+  document.getElementById("final-formula").innerHTML =
+    "كشف <b>" + esc(subjectName(ui.finalSubject)) + "</b> النهائي: محصلة كل فصل من 20 (مجموع الأشهر الثلاثة ÷ 15) + اختبار المادة من " + fmt(s.finalExamWeight) +
+    " = مجموع الفصل من " + fmt(semMax()) + "، و<b>مجموع المادة</b> = مجموع الفصلين من " + fmt(subjectMax()) + ".";
+  document.getElementById("print-head-final").innerHTML =
+    printHeadHTML("الكشف النهائي لمادة " + subjectName(ui.finalSubject) + " — الفصلان الأول والثاني");
+  var body = document.getElementById("final-body");
+  if(!state.subjects.length){
+    body.innerHTML = emptyStateHTML("لا توجد مواد بعد", "أضف مادة أولاً.", "إضافة مادة", "manage");
+    return;
+  }
+  if(!state.students.length){
+    body.innerHTML = emptyStateHTML("لا يوجد طلاب بعد", "أضف أسماء الطلاب، ثم أدخل درجاتهم لتظهر هنا تلقائياً.", "إضافة الطلاب", "manage");
+    return;
+  }
+  var rowsData = state.students.map(function(stu, idx){
+    return { stu:stu, idx:idx, calc:calcSubject(ui.finalSubject, stu.id) };
+  });
+  if(ui.finalSort === "total"){
+    rowsData.sort(function(a,b){ return b.calc.grand - a.calc.grand || a.idx - b.idx; });
+  }
+  var head = '<tr><th class="name-col" rowspan="2">الاسم</th>' +
+    '<th class="g-month" colspan="3">الفصل الأول</th>' +
+    '<th class="g-sem2" colspan="3">الفصل الثاني</th>' +
+    '<th class="g-result" colspan="2">مجموع المادة</th></tr>' +
+    '<tr class="sub">' +
+    '<th>المحصلة<span class="max">من 20</span></th><th>الاختبار<span class="max">من ' + fmt(s.finalExamWeight) + '</span></th><th>المجموع<span class="max">من ' + fmt(semMax()) + '</span></th>' +
+    '<th>المحصلة<span class="max">من 20</span></th><th>الاختبار<span class="max">من ' + fmt(s.finalExamWeight) + '</span></th><th>المجموع<span class="max">من ' + fmt(semMax()) + '</span></th>' +
+    '<th>المجموع العام<span class="max">من ' + fmt(subjectMax()) + '</span></th><th>النسبة</th></tr>';
+  var sums = { m1:0,e1:0,t1:0,m2:0,e2:0,t2:0,grand:0,pct:0 };
+  var rows = rowsData.map(function(r){
+    var c = r.calc;
+    sums.m1 += c.s1.mahsala; sums.e1 += c.s1.finalContrib; sums.t1 += c.s1.total;
+    sums.m2 += c.s2.mahsala; sums.e2 += c.s2.finalContrib; sums.t2 += c.s2.total;
+    sums.grand += c.grand; sums.pct += c.pct;
+    return '<tr><td class="name-col"><span class="idx num">' + (r.idx + 1) + '</span>' + esc(r.stu.name) + '</td>' +
+      '<td class="num">' + fmt(c.s1.mahsala) + '</td><td class="num">' + examCell(c.s1) + '</td><td class="calc num">' + fmt(c.s1.total) + '</td>' +
+      '<td class="num">' + fmt(c.s2.mahsala) + '</td><td class="num">' + examCell(c.s2) + '</td><td class="calc-month num">' + fmt(c.s2.total) + '</td>' +
+      '<td class="calc-final num">' + fmt(c.grand) + '</td><td class="num">' + fmt(c.pct) + '٪</td></tr>';
+  }).join("");
+  var n = rowsData.length;
+  var foot = '<tr><td class="name-col">متوسط الطلاب</td>' +
+    '<td class="num">' + fmt(sums.m1/n) + '</td><td class="num">' + fmt(sums.e1/n) + '</td><td class="num">' + fmt(sums.t1/n) + '</td>' +
+    '<td class="num">' + fmt(sums.m2/n) + '</td><td class="num">' + fmt(sums.e2/n) + '</td><td class="num">' + fmt(sums.t2/n) + '</td>' +
+    '<td class="num">' + fmt(sums.grand/n) + '</td><td class="num">' + fmt(sums.pct/n) + '٪</td></tr>';
+  body.innerHTML = '<div class="table-wrap"><table class="final"><thead>' + head + '</thead><tbody>' + rows +
+    '</tbody><tfoot>' + foot + '</tfoot></table></div>';
+}
+
+/* ---------- 3) All subjects ---------- */
+function overallRows(){
+  var rows = state.students.map(function(stu, idx){
+    var perSubject = state.subjects.map(function(sub){ return calcSubject(sub.id, stu.id).grand; });
+    var grand = perSubject.reduce(function(a,b){ return a + b; }, 0);
+    var maxTotal = state.subjects.length * subjectMax();
+    return { stu:stu, idx:idx, perSubject:perSubject, grand:grand,
+             pct: maxTotal > 0 ? grand / maxTotal * 100 : 0, rank:1 };
+  });
+  rows.forEach(function(r){
+    r.rank = 1 + rows.filter(function(o){ return o.grand > r.grand + 0.005; }).length;
+  });
+  return rows;
+}
+function renderAll(){
+  var maxTotal = state.subjects.length * subjectMax();
+  document.getElementById("all-formula").innerHTML =
+    "مجموع كل مادة من " + fmt(subjectMax()) + " (الفصلان معاً)، و<b>المجموع الكلي</b> من " + fmt(maxTotal) +
+    " لعدد " + state.subjects.length + " مادة، و<b>النسبة</b> = المجموع الكلي ÷ " + fmt(maxTotal) + " × 100، و<b>الترتيب</b> حسب المجموع الكلي.";
+  document.getElementById("print-head-all").innerHTML =
+    printHeadHTML("كشف جميع المواد — المجموع الكلي والنسبة والترتيب");
+  var body = document.getElementById("all-body");
+  if(!state.students.length){
+    body.innerHTML = emptyStateHTML("لا يوجد طلاب بعد", "أضف أسماء الطلاب وأدخل درجاتهم لتظهر النتائج والترتيب هنا.", "إضافة الطلاب", "manage");
+    return;
+  }
+  if(!state.subjects.length){
+    body.innerHTML = emptyStateHTML("لا توجد مواد بعد", "أضف مادة أولاً.", "إضافة مادة", "manage");
+    return;
+  }
+  var rows = overallRows();
+  var display = rows.slice();
+  if(ui.allSort === "rank"){
+    display.sort(function(a,b){ return a.rank - b.rank || a.idx - b.idx; });
+  }
+  var head = '<tr><th class="name-col">الاسم</th>' +
+    state.subjects.map(function(sub){
+      return '<th>' + esc(sub.name) + '<span class="max">من ' + fmt(subjectMax()) + '</span></th>';
+    }).join("") +
+    '<th>المجموع الكلي<span class="max">من ' + fmt(maxTotal) + '</span></th><th>النسبة</th><th>الترتيب</th></tr>';
+  var sums = state.subjects.map(function(){ return 0; });
+  var sumGrand = 0, sumPct = 0;
+  var bodyRows = display.map(function(r){
+    r.perSubject.forEach(function(v,i){ sums[i] += v; });
+    sumGrand += r.grand; sumPct += r.pct;
+    return '<tr><td class="name-col"><span class="idx num">' + (r.idx + 1) + '</span>' + esc(r.stu.name) + '</td>' +
+      r.perSubject.map(function(v){ return '<td class="num">' + fmt(v) + '</td>'; }).join("") +
+      '<td class="calc-final num">' + fmt(r.grand) + '</td>' +
+      '<td class="calc num">' + fmt(r.pct) + '٪</td>' +
+      '<td><span class="rank-badge num' + (r.rank <= 3 ? " r" + r.rank : "") + '">' + r.rank + '</span></td></tr>';
+  }).join("");
+  var n = rows.length;
+  var foot = '<tr><td class="name-col">متوسط الطلاب</td>' +
+    sums.map(function(v){ return '<td class="num">' + fmt(v/n) + '</td>'; }).join("") +
+    '<td class="num">' + fmt(sumGrand/n) + '</td><td class="num">' + fmt(sumPct/n) + '٪</td><td></td></tr>';
+  var minWidth = Math.max(760, 240 + state.subjects.length * 110 + 300);
+  body.innerHTML = '<div class="table-wrap"><table class="all" style="min-width:' + minWidth + 'px"><thead>' + head +
+    '</thead><tbody>' + bodyRows + '</tbody><tfoot>' + foot + '</tfoot></table></div>';
+}
+
+/* ---------- 4) Students & subjects ---------- */
+function renderManage(){
+  var sl = document.getElementById("student-list");
+  sl.innerHTML = state.students.map(function(stu, i){
+    return '<li><span class="idx num">' + (i + 1) + '</span>' +
+      '<input type="text" value="' + esc(stu.name) + '" data-rename-student="' + stu.id + '" aria-label="اسم الطالب" />' +
+      '<button class="icon-btn" data-delete-student="' + stu.id + '">حذف</button></li>';
+  }).join("");
+  document.getElementById("student-count").textContent = state.students.length
+    ? "عدد الطلاب: " + state.students.length : "لا يوجد طلاب بعد — أضف أول اسم من الأعلى.";
+
+  var existing = state.subjects.map(function(x){ return x.name.trim(); });
+  document.getElementById("subject-presets").innerHTML = PRESET_SUBJECTS.map(function(name){
+    var added = existing.indexOf(name) >= 0;
+    return '<button data-preset="' + esc(name) + '"' + (added ? " disabled" : "") + '>' +
+      (added ? "✓ " : "+ ") + esc(name) + '</button>';
+  }).join("");
+  var bl = document.getElementById("subject-list");
+  bl.innerHTML = state.subjects.map(function(sub, i){
+    return '<li><span class="idx num">' + (i + 1) + '</span>' +
+      '<input type="text" value="' + esc(sub.name) + '" data-rename-subject="' + sub.id + '" aria-label="اسم المادة" />' +
+      '<span class="meta">من ' + fmt(subjectMax()) + '</span>' +
+      '<button class="icon-btn" data-delete-subject="' + sub.id + '">حذف</button></li>';
+  }).join("");
+  document.getElementById("subject-count").textContent = state.subjects.length
+    ? "عدد المواد: " + state.subjects.length + " · مجموع كل مادة من " + fmt(subjectMax()) +
+      " · المجموع الكلي من " + fmt(state.subjects.length * subjectMax())
+    : "لا توجد مواد بعد.";
+}
+function addStudents(names){
+  var existing = state.students.map(function(x){ return x.name.trim(); });
+  var added = 0, skipped = 0;
+  names.forEach(function(name){
+    name = String(name).trim();
+    if(!name) return;
+    if(existing.indexOf(name) >= 0){ skipped++; return; }
+    state.students.push({ id:uid(), name:name });
+    existing.push(name);
+    added++;
+  });
+  if(added){ save(); refreshAll(); }
+  if(added && skipped) toast("أُضيف " + added + " طالباً، وتُرك " + skipped + " اسم مكرر.");
+  else if(added) toast("أُضيف " + added + (added === 1 ? " طالب." : " طالباً."));
+  else if(skipped) toast("هذه الأسماء موجودة من قبل.");
+  return added;
+}
+function addSubject(name){
+  name = String(name).trim();
+  if(!name) return false;
+  if(state.subjects.some(function(x){ return x.name.trim() === name; })){
+    toast("مادة «" + name + "» موجودة من قبل.");
+    return false;
+  }
+  state.subjects.push({ id:uid(), name:name });
+  save(); refreshAll();
+  toast("أُضيفت مادة " + name + ".");
+  return true;
+}
+function armDelete(btn, label, action){
+  if(btn.dataset.armed === "1"){ action(); return; }
+  btn.dataset.armed = "1";
+  btn.classList.add("armed");
+  var original = btn.textContent;
+  btn.textContent = label;
+  setTimeout(function(){
+    if(document.body.contains(btn)){
+      btn.dataset.armed = "";
+      btn.classList.remove("armed");
+      btn.textContent = original;
+    }
+  }, 3500);
+}
+
+/* ---------- 5) Settings ---------- */
+function renderSettings(){
+  var s = state.settings;
+  document.getElementById("set-month-max").value = s.monthExamMax;
+  document.getElementById("set-month-weight").value = s.monthExamWeight;
+  document.getElementById("set-final-max").value = s.finalExamMax;
+  document.getElementById("set-final-weight").value = s.finalExamWeight;
+  document.getElementById("set-school").value = s.school || "";
+  document.getElementById("set-class").value = s.className || "";
+  document.getElementById("set-year").value = s.year || "";
+  renderSettingsDerived();
+}
+function renderSettingsDerived(){
+  var s = state.settings;
+  var monthExampleRaw = Math.round(s.monthExamMax * 0.8 * 100) / 100;
+  var monthExampleVal = s.monthExamMax > 0 ? monthExampleRaw / s.monthExamMax * s.monthExamWeight : 0;
+  document.getElementById("month-example").innerHTML = s.monthExamMax === s.monthExamWeight
+    ? "اختبار الشهر من <b>" + fmt(s.monthExamMax) + "</b> ويُضاف كما هو إلى مجموع الشهر: 20 + 20 + 20 + " + fmt(s.monthExamWeight) + " = <b>" + fmt(monthMax()) + "</b>."
+    : "مثال: طالب حصل على <b>" + fmt(monthExampleRaw) + " من " + fmt(s.monthExamMax) + "</b> في اختبار الشهر، تُحوَّل إلى <b>" + fmt(monthExampleVal) + " من " + fmt(s.monthExamWeight) + "</b> في مجموع الشهر.";
+  var finalExampleRaw = Math.round(s.finalExamMax * 0.8 * 100) / 100;
+  var finalExampleVal = s.finalExamMax > 0 ? finalExampleRaw / s.finalExamMax * s.finalExamWeight : 0;
+  document.getElementById("final-example").innerHTML = s.finalExamMax === s.finalExamWeight
+    ? "اختبار المادة من <b>" + fmt(s.finalExamMax) + "</b> ويُضاف كما هو إلى المحصلة: 20 + " + fmt(s.finalExamWeight) + " = <b>" + fmt(semMax()) + "</b> لمجموع الفصل، ومجموع المادة في الفصلين من <b>" + fmt(subjectMax()) + "</b>."
+    : "مثال: طالب حصل على <b>" + fmt(finalExampleRaw) + " من " + fmt(s.finalExamMax) + "</b> في اختبار المادة، تُحوَّل إلى <b>" + fmt(finalExampleVal) + " من " + fmt(s.finalExamWeight) + "</b> وتُضاف إلى المحصلة.";
+  document.getElementById("settings-formula").innerHTML =
+    "الخلاصة: مجموع الشهر من <b>" + fmt(monthMax()) + "</b> · مجموع الأشهر الثلاثة من <b>" + fmt(monthMax() * 3) +
+    "</b> · المحصلة من <b>20</b> (مجموع الأشهر الثلاثة ÷ 15) · مجموع الفصل من <b>" + fmt(semMax()) + "</b> (15 + " + fmt(s.finalExamWeight) +
+    ") · مجموع المادة في الفصلين من <b>" + fmt(subjectMax()) + "</b> · المجموع الكلي لجميع المواد من <b>" +
+    fmt(state.subjects.length * subjectMax()) + "</b>.";
+}
+
+/* ---------- CSV & files ---------- */
+function csvCell(v){
+  var s = String(v == null ? "" : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function download(filename, content, type){
+  var blob = new Blob([content], { type:type || "text/csv;charset=utf-8" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+}
+function safeName(s){ return String(s).replace(/[\\/:*?"<>|]/g, "").trim() || "كشف"; }
+function exportEntryCSV(){
+  var s = state.settings;
+  var head = ["الاسم"];
+  MONTH_NAMES.forEach(function(name){
+    head.push(name + " - واجب (20)", name + " - مناقشة (20)", name + " - مواظبة (20)",
+      name + " - اختبار (" + fmt(s.monthExamMax) + ")", name + " - المجموع (" + fmt(monthMax()) + ")");
+  });
+  head.push("مجموع الأشهر (" + fmt(monthMax() * 3) + ")", "المحصلة (20)",
+    "اختبار المادة (" + fmt(s.finalExamMax) + ")", "مجموع الفصل (" + fmt(semMax()) + ")");
+  var lines = [head.map(csvCell).join(",")];
+  state.students.forEach(function(stu){
+    var g = getGrade(ui.entrySubject, stu.id, false);
+    var data = g ? g[ui.entrySem] : emptySem();
+    var calc = calcSemester(ui.entrySubject, stu.id, ui.entrySem);
+    var row = [stu.name];
+    data.months.forEach(function(m, i){
+      row.push(m.hw, m.dis, m.att, m.exam, fmt(calc.months[i].total));
+    });
+    row.push(fmt(calc.monthsSum), fmt(calc.mahsala), data.final, fmt(calc.total));
+    lines.push(row.map(csvCell).join(","));
+  });
+  download("درجات-" + safeName(subjectName(ui.entrySubject)) + "-" + SEM_NAMES[ui.entrySem] + ".csv",
+    "\ufeff" + lines.join("\r\n"));
+  toast("تم تنزيل ملف CSV.");
+}
+function exportFinalCSV(){
+  var s = state.settings;
+  var head = ["الاسم",
+    "الفصل الأول - المحصلة (20)", "الفصل الأول - اختبار المادة (" + fmt(s.finalExamWeight) + ")", "الفصل الأول - المجموع (" + fmt(semMax()) + ")",
+    "الفصل الثاني - المحصلة (20)", "الفصل الثاني - اختبار المادة (" + fmt(s.finalExamWeight) + ")", "الفصل الثاني - المجموع (" + fmt(semMax()) + ")",
+    "مجموع المادة (" + fmt(subjectMax()) + ")", "النسبة ٪"];
+  var lines = [head.map(csvCell).join(",")];
+  state.students.forEach(function(stu){
+    var c = calcSubject(ui.finalSubject, stu.id);
+    lines.push([stu.name, fmt(c.s1.mahsala), fmt(c.s1.finalContrib), fmt(c.s1.total),
+      fmt(c.s2.mahsala), fmt(c.s2.finalContrib), fmt(c.s2.total),
+      fmt(c.grand), fmt(c.pct)].map(csvCell).join(","));
+  });
+  download("الكشف-النهائي-" + safeName(subjectName(ui.finalSubject)) + ".csv", "\ufeff" + lines.join("\r\n"));
+  toast("تم تنزيل ملف CSV.");
+}
+function exportAllCSV(){
+  var head = ["الاسم"].concat(state.subjects.map(function(sub){
+    return sub.name + " (" + fmt(subjectMax()) + ")";
+  })).concat(["المجموع الكلي (" + fmt(state.subjects.length * subjectMax()) + ")", "النسبة ٪", "الترتيب"]);
+  var lines = [head.map(csvCell).join(",")];
+  var rows = overallRows();
+  if(ui.allSort === "rank") rows.sort(function(a,b){ return a.rank - b.rank || a.idx - b.idx; });
+  rows.forEach(function(r){
+    lines.push([r.stu.name].concat(r.perSubject.map(fmt))
+      .concat([fmt(r.grand), fmt(r.pct), r.rank]).map(csvCell).join(","));
+  });
+  download("كشف-جميع-المواد.csv", "\ufeff" + lines.join("\r\n"));
+  toast("تم تنزيل ملف CSV.");
+}
+
+/* ---------- Tabs & refresh ---------- */
+function switchTab(tab){
+  ui.tab = tab;
+  document.querySelectorAll(".tabs button").forEach(function(b){
+    b.setAttribute("aria-selected", b.dataset.tab === tab ? "true" : "false");
+  });
+  ["entry","final","all","manage","settings"].forEach(function(name){
+    document.getElementById("panel-" + name).classList.toggle("active", name === tab);
+  });
+  if(tab === "entry") renderEntry();
+  if(tab === "final") renderFinal();
+  if(tab === "all") renderAll();
+  if(tab === "manage") renderManage();
+  if(tab === "settings") renderSettings();
+  window.scrollTo({ top:0 });
+}
+function refreshAll(){
+  renderStats();
+  renderSelects();
+  renderEntry();
+  renderFinal();
+  renderAll();
+  renderManage();
+  renderSettingsDerived();
+}
+
+/* ---------- Events ---------- */
+document.querySelectorAll(".tabs button").forEach(function(b){
+  b.addEventListener("click", function(){ switchTab(b.dataset.tab); });
+});
+document.addEventListener("click", function(e){
+  var goto = e.target.closest("[data-goto]");
+  if(goto) switchTab(goto.dataset.goto);
+  if(e.target.closest("[data-print]")) window.print();
+});
+document.getElementById("entry-subject").addEventListener("change", function(){
+  ui.entrySubject = this.value; renderEntry();
+});
+document.getElementById("final-subject").addEventListener("change", function(){
+  ui.finalSubject = this.value; renderFinal();
+});
+document.getElementById("final-sort").addEventListener("change", function(){
+  ui.finalSort = this.value; renderFinal();
+});
+document.getElementById("all-sort").addEventListener("change", function(){
+  ui.allSort = this.value; renderAll();
+});
+document.getElementById("entry-sem").addEventListener("click", function(e){
+  var btn = e.target.closest("button[data-sem]");
+  if(!btn) return;
+  ui.entrySem = btn.dataset.sem;
+  this.querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+  });
+  renderEntry();
+});
+
+/* Grade inputs: live calc + save, Enter moves down */
+var entryBody = document.getElementById("entry-body");
+entryBody.addEventListener("input", function(e){
+  var input = e.target.closest("input.grade");
+  if(!input) return;
+  var g = getGrade(ui.entrySubject, input.dataset.student, true);
+  var sem = g[ui.entrySem];
+  if(input.dataset.field === "final") sem.final = input.value;
+  else sem.months[Number(input.dataset.month)][input.dataset.field] = input.value;
+  var max = input.dataset.field === "final" ? state.settings.finalExamMax
+    : input.dataset.field === "exam" ? state.settings.monthExamMax : 20;
+  var raw = parseNum(input.value);
+  var invalid = raw != null && (raw < 0 || raw > max);
+  input.classList.toggle("invalid", invalid);
+  input.title = invalid ? "تجاوزت الدرجة القصوى (" + fmt(max) + ")" : "";
+  saveSoon();
+  updateEntryComputed();
+});
+entryBody.addEventListener("keydown", function(e){
+  var input = e.target.closest("input.grade");
+  if(!input || e.key !== "Enter") return;
+  e.preventDefault();
+  var all = Array.prototype.slice.call(entryBody.querySelectorAll("input.grade"));
+  var cols = 13; /* 3 months x 4 inputs + final */
+  var next = all[all.indexOf(input) + cols];
+  if(next){ next.focus(); next.select(); }
+});
+entryBody.addEventListener("focusin", function(e){
+  var input = e.target.closest("input.grade");
+  if(input) input.select();
+});
+
+/* Manage */
+document.getElementById("add-student").addEventListener("click", function(){
+  var input = document.getElementById("new-student");
+  if(addStudents([input.value])) input.value = "";
+  input.focus();
+});
+document.getElementById("new-student").addEventListener("keydown", function(e){
+  if(e.key === "Enter"){ e.preventDefault(); document.getElementById("add-student").click(); }
+});
+document.getElementById("add-bulk").addEventListener("click", function(){
+  var area = document.getElementById("bulk-students");
+  if(addStudents(area.value.split(/\r?\n/))) area.value = "";
+});
+document.getElementById("add-subject").addEventListener("click", function(){
+  var input = document.getElementById("new-subject");
+  if(addSubject(input.value)) input.value = "";
+  input.focus();
+});
+document.getElementById("new-subject").addEventListener("keydown", function(e){
+  if(e.key === "Enter"){ e.preventDefault(); document.getElementById("add-subject").click(); }
+});
+document.getElementById("panel-manage").addEventListener("click", function(e){
+  var preset = e.target.closest("[data-preset]");
+  if(preset && !preset.disabled){ addSubject(preset.dataset.preset); return; }
+  var delStu = e.target.closest("[data-delete-student]");
+  if(delStu){
+    armDelete(delStu, "تأكيد الحذف؟", function(){
+      var id = delStu.dataset.deleteStudent;
+      state.students = state.students.filter(function(x){ return x.id !== id; });
+      Object.keys(state.grades).forEach(function(subId){ delete state.grades[subId][id]; });
+      save(); refreshAll(); toast("حُذف الطالب ودرجاته.");
+    });
+    return;
+  }
+  var delSub = e.target.closest("[data-delete-subject]");
+  if(delSub){
+    if(state.subjects.length <= 1){ toast("يجب أن تبقى مادة واحدة على الأقل."); return; }
+    armDelete(delSub, "تأكيد حذف المادة ودرجاتها؟", function(){
+      var id = delSub.dataset.deleteSubject;
+      state.subjects = state.subjects.filter(function(x){ return x.id !== id; });
+      delete state.grades[id];
+      save(); refreshAll(); toast("حُذفت المادة ودرجاتها.");
+    });
+  }
+});
+document.getElementById("panel-manage").addEventListener("input", function(e){
+  var stuInput = e.target.closest("[data-rename-student]");
+  if(stuInput){
+    var stu = state.students.filter(function(x){ return x.id === stuInput.dataset.renameStudent; })[0];
+    if(stu){ stu.name = stuInput.value; saveSoon(); }
+    return;
+  }
+  var subInput = e.target.closest("[data-rename-subject]");
+  if(subInput){
+    var sub = state.subjects.filter(function(x){ return x.id === subInput.dataset.renameSubject; })[0];
+    if(sub){ sub.name = subInput.value; saveSoon(); }
+  }
+});
+document.getElementById("panel-manage").addEventListener("change", function(e){
+  if(e.target.closest("[data-rename-student],[data-rename-subject]")){
+    state.students.forEach(function(x){ x.name = x.name.trim() || "بدون اسم"; });
+    state.subjects.forEach(function(x){ x.name = x.name.trim() || "بدون اسم"; });
+    save(); refreshAll();
+  }
+});
+
+/* Settings */
+function bindSetting(id, key, isNumber){
+  document.getElementById(id).addEventListener("input", function(){
+    if(isNumber){
+      var v = parseNum(this.value);
+      if(v == null || v <= 0) return;
+      state.settings[key] = v;
+    } else {
+      state.settings[key] = this.value;
+    }
+    saveSoon();
+    renderStats();
+    renderSettingsDerived();
+    renderEntry();
+    renderFinal();
+    renderAll();
+    renderManage();
+  });
+}
+bindSetting("set-month-max", "monthExamMax", true);
+bindSetting("set-month-weight", "monthExamWeight", true);
+bindSetting("set-final-max", "finalExamMax", true);
+bindSetting("set-final-weight", "finalExamWeight", true);
+bindSetting("set-school", "school", false);
+bindSetting("set-class", "className", false);
+bindSetting("set-year", "year", false);
+
+document.getElementById("entry-csv").addEventListener("click", exportEntryCSV);
+document.getElementById("final-csv").addEventListener("click", exportFinalCSV);
+document.getElementById("all-csv").addEventListener("click", exportAllCSV);
+document.getElementById("export-json").addEventListener("click", function(){
+  download("نسخة-احتياطية-سجل-الدرجات.json", JSON.stringify(state, null, 2), "application/json;charset=utf-8");
+  toast("تم تنزيل النسخة الاحتياطية.");
+});
+document.getElementById("import-json-btn").addEventListener("click", function(){
+  document.getElementById("import-json").click();
+});
+document.getElementById("import-json").addEventListener("change", function(){
+  var file = this.files && this.files[0];
+  this.value = "";
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var parsed = JSON.parse(String(reader.result));
+      if(!parsed || !parsed.settings || !Array.isArray(parsed.students) || !Array.isArray(parsed.subjects))
+        throw new Error("bad");
+      if(!parsed.grades) parsed.grades = {};
+      state = parsed;
+      ui.entrySubject = state.subjects.length ? state.subjects[0].id : null;
+      ui.finalSubject = ui.entrySubject;
+      save(); refreshAll(); renderSettings();
+      toast("تم استيراد النسخة الاحتياطية بنجاح.");
+    }catch(err){
+      toast("تعذّر استيراد الملف — تأكد أنه نسخة احتياطية من هذا البرنامج.");
+    }
+  };
+  reader.readAsText(file);
+});
+document.getElementById("clear-all").addEventListener("click", function(){
+  var btn = this;
+  armDelete(btn, "تأكيد مسح كل البيانات؟", function(){
+    state = defaultState();
+    ui.entrySubject = state.subjects[0].id;
+    ui.finalSubject = state.subjects[0].id;
+    ui.entrySem = "s1";
+    document.querySelectorAll("#entry-sem button").forEach(function(b){
+      b.setAttribute("aria-pressed", b.dataset.sem === "s1" ? "true" : "false");
+    });
+    save(); refreshAll(); renderSettings();
+    toast("مُسحت كل البيانات، وبدأنا من جديد بمادة القرآن.");
+  });
+});
+
+/* Init */
+renderStats();
+renderSelects();
+renderEntry();
+renderFinal();
+renderAll();
+renderManage();
+renderSettings();
+})();
+</script>
+</body>
+</html>
