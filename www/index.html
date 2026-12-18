@@ -211,8 +211,8 @@
 
   <nav class="tabs" role="tablist" aria-label="أقسام السجل">
     <button role="tab" data-tab="entry" aria-selected="true">إدخال الدرجات</button>
-    <button role="tab" data-tab="final" aria-selected="false">كشف المادة النهائي</button>
-    <button role="tab" data-tab="all" aria-selected="false">كشف جميع المواد</button>
+    <button role="tab" data-tab="final" aria-selected="false">كشف الفصلين للمادة</button>
+    <button role="tab" data-tab="all" aria-selected="false">إدارة الصفوف والكشوفات</button>
     <button role="tab" data-tab="manage" aria-selected="false">إدارة الصفوف والطلاب والمواد</button>
     <button role="tab" data-tab="settings" aria-selected="false">الإعدادات</button>
   </nav>
@@ -244,6 +244,7 @@
   <section class="panel" id="panel-final">
     <div class="print-head" id="print-head-final"></div>
     <div class="toolbar">
+      <div class="field"><label for="final-class">الصف</label><select id="final-class"></select></div>
       <div class="field">
         <label for="final-subject">المادة</label>
         <select id="final-subject"></select>
@@ -268,6 +269,7 @@
   <section class="panel" id="panel-all">
     <div class="print-head" id="print-head-all"></div>
     <div class="toolbar">
+      <div class="field"><label for="all-class">الصف</label><select id="all-class"></select></div>
       <div class="field">
         <label for="all-sort">ترتيب العرض</label>
         <select id="all-sort">
@@ -461,7 +463,8 @@ var ui = {
   entryClass:"الكل",
   finalSubject: state.subjects.length ? state.subjects[0].id : null,
   finalSort:"name",
-  allSort:"rank"
+  allSort:"rank",
+  reportClass:"الكل"
 };
 
 function esc(s){
@@ -661,56 +664,33 @@ function examCell(calcSem){
     ? '<span class="raw">درجته ' + fmt(calcSem.finalRaw) + ' من ' + fmt(s.finalExamMax) + '</span>' : "";
   return fmt(calcSem.finalContrib) + raw;
 }
-function renderFinal(){
-  var s = state.settings;
-  document.getElementById("final-formula").innerHTML =
-    "كشف <b>" + esc(subjectName(ui.finalSubject)) + "</b> النهائي: محصلة كل فصل من 20 (مجموع الأشهر الثلاثة ÷ 15) + اختبار المادة من " + fmt(s.finalExamWeight) +
-    " = مجموع الفصل من " + fmt(semMax()) + "، و<b>مجموع المادة</b> = مجموع الفصلين من " + fmt(subjectMax()) + ".";
-  document.getElementById("print-head-final").innerHTML =
-    printHeadHTML("الكشف النهائي لمادة " + subjectName(ui.finalSubject) + " — الفصلان الأول والثاني");
-  var body = document.getElementById("final-body");
-  if(!state.subjects.length){
-    body.innerHTML = emptyStateHTML("لا توجد مواد بعد", "أضف مادة أولاً.", "إضافة مادة", "manage");
-    return;
-  }
-  if(!state.students.length){
-    body.innerHTML = emptyStateHTML("لا يوجد طلاب بعد", "أضف أسماء الطلاب، ثم أدخل درجاتهم لتظهر هنا تلقائياً.", "إضافة الطلاب", "manage");
-    return;
-  }
-  var rowsData = state.students.map(function(stu, idx){
-    return { stu:stu, idx:idx, calc:calcSubject(ui.finalSubject, stu.id) };
-  });
-  if(ui.finalSort === "total"){
-    rowsData.sort(function(a,b){ return b.calc.grand - a.calc.grand || a.idx - b.idx; });
-  }
-  var head = '<tr><th class="name-col" rowspan="2">الاسم</th>' +
-    '<th class="g-month" colspan="3">الفصل الأول</th>' +
-    '<th class="g-sem2" colspan="3">الفصل الثاني</th>' +
-    '<th class="g-result" colspan="2">مجموع المادة</th></tr>' +
-    '<tr class="sub">' +
-    '<th>المحصلة<span class="max">من 20</span></th><th>الاختبار<span class="max">من ' + fmt(s.finalExamWeight) + '</span></th><th>المجموع<span class="max">من ' + fmt(semMax()) + '</span></th>' +
-    '<th>المحصلة<span class="max">من 20</span></th><th>الاختبار<span class="max">من ' + fmt(s.finalExamWeight) + '</span></th><th>المجموع<span class="max">من ' + fmt(semMax()) + '</span></th>' +
-    '<th>المجموع العام<span class="max">من ' + fmt(subjectMax()) + '</span></th><th>النسبة</th></tr>';
-  var sums = { m1:0,e1:0,t1:0,m2:0,e2:0,t2:0,grand:0,pct:0 };
-  var rows = rowsData.map(function(r){
-    var c = r.calc;
-    sums.m1 += c.s1.mahsala; sums.e1 += c.s1.finalContrib; sums.t1 += c.s1.total;
-    sums.m2 += c.s2.mahsala; sums.e2 += c.s2.finalContrib; sums.t2 += c.s2.total;
-    sums.grand += c.grand; sums.pct += c.pct;
-    return '<tr><td class="name-col"><span class="idx num">' + (r.idx + 1) + '</span>' + esc(r.stu.name) + '</td>' +
-      '<td class="num">' + fmt(c.s1.mahsala) + '</td><td class="num">' + examCell(c.s1) + '</td><td class="calc num">' + fmt(c.s1.total) + '</td>' +
-      '<td class="num">' + fmt(c.s2.mahsala) + '</td><td class="num">' + examCell(c.s2) + '</td><td class="calc-month num">' + fmt(c.s2.total) + '</td>' +
-      '<td class="calc-final num">' + fmt(c.grand) + '</td><td class="num">' + fmt(c.pct) + '٪</td></tr>';
-  }).join("");
-  var n = rowsData.length;
-  var foot = '<tr><td class="name-col">متوسط الطلاب</td>' +
-    '<td class="num">' + fmt(sums.m1/n) + '</td><td class="num">' + fmt(sums.e1/n) + '</td><td class="num">' + fmt(sums.t1/n) + '</td>' +
-    '<td class="num">' + fmt(sums.m2/n) + '</td><td class="num">' + fmt(sums.e2/n) + '</td><td class="num">' + fmt(sums.t2/n) + '</td>' +
-    '<td class="num">' + fmt(sums.grand/n) + '</td><td class="num">' + fmt(sums.pct/n) + '٪</td></tr>';
-  body.innerHTML = '<div class="table-wrap"><table class="final"><thead>' + head + '</thead><tbody>' + rows +
-    '</tbody><tfoot>' + foot + '</tfoot></table></div>';
+function fillClassSelect(id){
+  var el=document.getElementById(id); if(!el)return;
+  var classes=Array.from(new Set(state.students.map(function(st){return String(st.className||"").trim()||"غير محدد";})));
+  el.innerHTML='<option value="الكل">كل الصفوف</option>'+classes.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>';}).join("");
+  if(classes.indexOf(ui.reportClass)<0 && ui.reportClass!=="الكل")ui.reportClass="الكل";
+  el.value=ui.reportClass;
 }
-
+function reportStudents(){return state.students.filter(function(st){return ui.reportClass==="الكل"||(String(st.className||"").trim()||"غير محدد")===ui.reportClass;});}
+function renderFinal(){
+  var s=state.settings, students=reportStudents();
+  fillClassSelect("final-class");
+  document.getElementById("final-formula").innerHTML="كشف "+esc(subjectName(ui.finalSubject))+" للفصلين: محصلة كل فصل من 20 + اختبار المادة = مجموع الفصل، ومجموع المادة من "+fmt(subjectMax())+".";
+  document.getElementById("print-head-final").innerHTML=printHeadHTML("كشف "+subjectName(ui.finalSubject)+" — "+SEM_NAMES.s1+" و"+SEM_NAMES.s2);
+  var body=document.getElementById("final-body");
+  if(!state.subjects.length){body.innerHTML=emptyStateHTML("لا توجد مواد بعد","أضف مادة أولاً.","إضافة مادة","manage");return;}
+  if(!students.length){body.innerHTML=emptyStateHTML("لا يوجد طلاب في هذا الصف","أضف الطلاب وحدد صفوفهم.","إدارة الطلاب","manage");return;}
+  var rowsData=students.map(function(stu,idx){return {stu:stu,idx:idx,calc:calcSubject(ui.finalSubject,stu.id)};});
+  if(ui.finalSort==="total")rowsData.sort(function(a,b){return b.calc.grand-a.calc.grand||a.idx-b.idx;});
+  var head='<tr><th class="name-col" rowspan="2">الاسم</th><th class="g-month" colspan="3">الفصل الأول</th><th class="g-sem2" colspan="3">الفصل الثاني</th><th class="g-result" colspan="2">مجموع المادة</th></tr><tr class="sub"><th>المحصلة</th><th>الاختبار</th><th>المجموع</th><th>المحصلة</th><th>الاختبار</th><th>المجموع</th><th>المجموع العام</th><th>النسبة</th></tr>';
+  var sums=[0,0,0,0,0,0,0,0], rows=rowsData.map(function(r){
+    var c=r.calc, vals=[c.s1.mahsala,c.s1.finalContrib,c.s1.total,c.s2.mahsala,c.s2.finalContrib,c.s2.total,c.grand,c.pct];
+    vals.forEach(function(v,i){sums[i]+=v;});
+    return '<tr><td class="name-col">'+esc(r.stu.name)+'</td>'+vals.map(function(v,i){return '<td class="'+(i===2?"calc":i===5?"calc-month":i===6?"calc-final":"")+' num">'+fmt(v)+(i===7?"٪":"")+'</td>';}).join("")+'</tr>';
+  }).join("");
+  var n=rowsData.length,foot='<tr><td class="name-col">متوسط الطلاب</td>'+sums.map(function(v,i){return '<td>'+fmt(v/n)+(i===7?"٪":"")+'</td>';}).join("")+'</tr>';
+  body.innerHTML='<div class="table-wrap"><table class="final"><thead>'+head+'</thead><tbody>'+rows+'</tbody><tfoot>'+foot+'</tfoot></table></div>';
+}
 /* ---------- 3) All subjects ---------- */
 function overallRows(){
   var rows = state.students.map(function(stu, idx){
@@ -726,51 +706,24 @@ function overallRows(){
   return rows;
 }
 function renderAll(){
-  var maxTotal = state.subjects.length * subjectMax();
-  document.getElementById("all-formula").innerHTML =
-    "مجموع كل مادة من " + fmt(subjectMax()) + " (الفصلان معاً)، و<b>المجموع الكلي</b> من " + fmt(maxTotal) +
-    " لعدد " + state.subjects.length + " مادة، و<b>النسبة</b> = المجموع الكلي ÷ " + fmt(maxTotal) + " × 100، و<b>الترتيب</b> حسب المجموع الكلي.";
-  document.getElementById("print-head-all").innerHTML =
-    printHeadHTML("كشف جميع المواد — المجموع الكلي والنسبة والترتيب");
-  var body = document.getElementById("all-body");
-  if(!state.students.length){
-    body.innerHTML = emptyStateHTML("لا يوجد طلاب بعد", "أضف أسماء الطلاب وأدخل درجاتهم لتظهر النتائج والترتيب هنا.", "إضافة الطلاب", "manage");
-    return;
-  }
-  if(!state.subjects.length){
-    body.innerHTML = emptyStateHTML("لا توجد مواد بعد", "أضف مادة أولاً.", "إضافة مادة", "manage");
-    return;
-  }
-  var rows = overallRows();
-  var display = rows.slice();
-  if(ui.allSort === "rank"){
-    display.sort(function(a,b){ return a.rank - b.rank || a.idx - b.idx; });
-  }
-  var head = '<tr><th class="name-col">الاسم</th>' +
-    state.subjects.map(function(sub){
-      return '<th>' + esc(sub.name) + '<span class="max">من ' + fmt(subjectMax()) + '</span></th>';
-    }).join("") +
-    '<th>المجموع الكلي<span class="max">من ' + fmt(maxTotal) + '</span></th><th>النسبة</th><th>الترتيب</th></tr>';
-  var sums = state.subjects.map(function(){ return 0; });
-  var sumGrand = 0, sumPct = 0;
-  var bodyRows = display.map(function(r){
-    r.perSubject.forEach(function(v,i){ sums[i] += v; });
-    sumGrand += r.grand; sumPct += r.pct;
-    return '<tr><td class="name-col"><span class="idx num">' + (r.idx + 1) + '</span>' + esc(r.stu.name) + '</td>' +
-      r.perSubject.map(function(v){ return '<td class="num">' + fmt(v) + '</td>'; }).join("") +
-      '<td class="calc-final num">' + fmt(r.grand) + '</td>' +
-      '<td class="calc num">' + fmt(r.pct) + '٪</td>' +
-      '<td><span class="rank-badge num' + (r.rank <= 3 ? " r" + r.rank : "") + '">' + r.rank + '</span></td></tr>';
+  var students=reportStudents(), body=document.getElementById("all-body");
+  fillClassSelect("all-class");
+  var maxTotal=state.subjects.length*subjectMax();
+  document.getElementById("all-formula").innerHTML="كشف عام للصف المحدد: تحت كل مادة محصلة الفصل الأول واختباره، ثم محصلة الفصل الثاني واختباره، ثم مجموع المادة.";
+  document.getElementById("print-head-all").innerHTML=printHeadHTML("الكشف العام للفصلين — جميع المواد");
+  if(!students.length){body.innerHTML=emptyStateHTML("لا يوجد طلاب في هذا الصف","أضف أسماء الطلاب وحدد الصفوف من Excel.","إدارة الطلاب","manage");return;}
+  if(!state.subjects.length){body.innerHTML=emptyStateHTML("لا توجد مواد بعد","أضف مادة أولاً.","إضافة مادة","manage");return;}
+  var head='<tr><th class="name-col" rowspan="2">اسم الطالب</th>'+state.subjects.map(function(sub){return '<th class="g-month" colspan="5">'+esc(sub.name)+'</th>';}).join("")+'</tr><tr class="sub">';
+  state.subjects.forEach(function(){head+='<th>محصلة الأول</th><th>اختبار الأول</th><th>محصلة الثاني</th><th>اختبار الثاني</th><th>المجموع</th>';});
+  head+='</tr>';
+  var rows=students.map(function(stu,idx){
+    var cells='<td class="name-col"><span class="idx">'+(idx+1)+'</span>'+esc(stu.name)+'</td>';
+    state.subjects.forEach(function(sub){var c=calcSubject(sub.id,stu.id);cells+='<td>'+fmt(c.s1.mahsala)+'</td><td>'+fmt(c.s1.finalContrib)+'</td><td>'+fmt(c.s2.mahsala)+'</td><td>'+fmt(c.s2.finalContrib)+'</td><td class="calc-final">'+fmt(c.grand)+'</td>';});
+    return '<tr>'+cells+'</tr>';
   }).join("");
-  var n = rows.length;
-  var foot = '<tr><td class="name-col">متوسط الطلاب</td>' +
-    sums.map(function(v){ return '<td class="num">' + fmt(v/n) + '</td>'; }).join("") +
-    '<td class="num">' + fmt(sumGrand/n) + '</td><td class="num">' + fmt(sumPct/n) + '٪</td><td></td></tr>';
-  var minWidth = Math.max(760, 240 + state.subjects.length * 110 + 300);
-  body.innerHTML = '<div class="table-wrap"><table class="all" style="min-width:' + minWidth + 'px"><thead>' + head +
-    '</thead><tbody>' + bodyRows + '</tbody><tfoot>' + foot + '</tfoot></table></div>';
+  var minWidth=Math.max(900,190+state.subjects.length*430);
+  body.innerHTML='<div class="table-wrap"><table class="all" style="min-width:'+minWidth+'px"><thead>'+head+'</thead><tbody>'+rows+'</tbody></table></div>';
 }
-
 /* ---------- 4) Students & subjects ---------- */
 function renderManage(){
   sortStudents();
@@ -999,6 +952,8 @@ document.addEventListener("click", function(e){
 });
 document.getElementById("entry-class").addEventListener("change",function(){ui.entryClass=this.value;renderEntry();});
 document.getElementById("entry-month").addEventListener("change",function(){ui.entryMonth=Number(this.value);renderEntry();});
+document.getElementById("final-class").addEventListener("change",function(){ui.reportClass=this.value;renderFinal();renderAll();});
+document.getElementById("all-class").addEventListener("change",function(){ui.reportClass=this.value;renderFinal();renderAll();});
 document.getElementById("final-subject").addEventListener("change", function(){
   ui.finalSubject = this.value; renderFinal();
 });
