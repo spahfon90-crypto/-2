@@ -300,8 +300,9 @@
           <button class="btn" id="add-student" style="align-self:end">إضافة</button>
         </div>
         <div class="field" style="margin-top:14px">
-          <label for="bulk-students">إضافة جماعية <span class="sub">(كل اسم في سطر مستقل)</span></label>
-          <textarea id="bulk-students" placeholder="محمد أحمد&#10;علي حسن&#10;سارة خالد"></textarea>
+          <label for="bulk-students">نسخ الأسماء من Excel <span class="sub">(انسخ عمود الاسم وعمود النوع ثم الصقهما هنا)</span></label>
+          <p class="hint">يمكن لصق عمود الأسماء وحده، أو عمودين: الاسم ثم النوع (ذكر/أنثى). ويمكن إضافة الصف في العمود الثالث. الترتيب يُضبط تلقائياً: الذكور ثم الإناث، وداخل كل مجموعة أبجدياً.</p>
+          <textarea id="bulk-students" placeholder="محمد أحمد&#9;ذكر&#9;الصف الأول&#10;سارة خالد&#9;أنثى&#9;الصف الأول"></textarea>
         </div>
         <div class="actions">
           <button class="btn ghost" id="add-bulk">إضافة الأسماء</button>
@@ -423,6 +424,12 @@ function defaultState(){
   };
 }
 var state = load();
+state.students.forEach(function(stu){
+  if(!stu.gender) stu.gender = "غير محدد";
+  if(!stu.className) stu.className = "";
+});
+sortStudents();
+
 function load(){
   try{
     var raw = localStorage.getItem(LS_KEY);
@@ -826,10 +833,12 @@ function renderAll(){
 
 /* ---------- 4) Students & subjects ---------- */
 function renderManage(){
+  sortStudents();
   var sl = document.getElementById("student-list");
   sl.innerHTML = state.students.map(function(stu, i){
     return '<li><span class="idx num">' + (i + 1) + '</span>' +
       '<input type="text" value="' + esc(stu.name) + '" data-rename-student="' + stu.id + '" aria-label="اسم الطالب" />' +
+      '<span class="meta">' + esc(stu.gender || "غير محدد") + (stu.className ? " · " + esc(stu.className) : "") + '</span>' +
       '<button class="icon-btn" data-delete-student="' + stu.id + '">حذف</button></li>';
   }).join("");
   document.getElementById("student-count").textContent = state.students.length
@@ -853,20 +862,35 @@ function renderManage(){
       " · المجموع الكلي من " + fmt(state.subjects.length * subjectMax())
     : "لا توجد مواد بعد.";
 }
-function addStudents(names){
+function normalizeGender(value){
+  var v = String(value || "").trim().toLowerCase();
+  if(["أنثى","انثى","بنت","نساء","female","f","girl"].indexOf(v) >= 0) return "أنثى";
+  if(["ذكر","ولد","رجال","ذكور","male","m","boy"].indexOf(v) >= 0) return "ذكر";
+  return "غير محدد";
+}
+function sortStudents(){
+  var order = {"ذكر":0,"أنثى":1,"غير محدد":2};
+  state.students.sort(function(a,b){
+    var ga = order[a.gender || "غير محدد"], gb = order[b.gender || "غير محدد"];
+    if(ga !== gb) return ga-gb;
+    return String(a.name || "").localeCompare(String(b.name || ""), "ar");
+  });
+}
+function addStudents(rows){
   var existing = state.students.map(function(x){ return x.name.trim(); });
   var added = 0, skipped = 0;
-  names.forEach(function(name){
-    name = String(name).trim();
+  rows.forEach(function(item){
+    var record = typeof item === "string" ? {name:item} : (item || {});
+    var name = String(record.name || "").trim();
     if(!name) return;
     if(existing.indexOf(name) >= 0){ skipped++; return; }
-    state.students.push({ id:uid(), name:name });
+    state.students.push({ id:uid(), name:name, gender:normalizeGender(record.gender), className:String(record.className || "").trim() });
     existing.push(name);
     added++;
   });
-  if(added){ save(); refreshAll(); }
-  if(added && skipped) toast("أُضيف " + added + " طالباً، وتُرك " + skipped + " اسم مكرر.");
-  else if(added) toast("أُضيف " + added + (added === 1 ? " طالب." : " طالباً."));
+  if(added){ sortStudents(); save(); refreshAll(); }
+  if(added && skipped) toast("أُضيف " + added + " اسماً، وتُرك " + skipped + " اسم مكرر.");
+  else if(added) toast("أُضيف " + added + (added === 1 ? " اسم." : " اسماً."));
   else if(skipped) toast("هذه الأسماء موجودة من قبل.");
   return added;
 }
@@ -1090,7 +1114,7 @@ entryBody.addEventListener("focusin", function(e){
 /* Manage */
 document.getElementById("add-student").addEventListener("click", function(){
   var input = document.getElementById("new-student");
-  if(addStudents([input.value])) input.value = "";
+  if(addStudents([{name:input.value, gender:"غير محدد"}])) input.value = "";
   input.focus();
 });
 document.getElementById("new-student").addEventListener("keydown", function(e){
@@ -1098,7 +1122,12 @@ document.getElementById("new-student").addEventListener("keydown", function(e){
 });
 document.getElementById("add-bulk").addEventListener("click", function(){
   var area = document.getElementById("bulk-students");
-  if(addStudents(area.value.split(/\r?\n/))) area.value = "";
+  var rows = area.value.split(/\r?\n/).map(function(line){
+    var cols = line.split(/\t|,/).map(function(x){ return x.trim(); });
+    if(!cols[0]) return null;
+    return {name:cols[0], gender:cols[1] || "غير محدد", className:cols[2] || ""};
+  }).filter(Boolean);
+  if(addStudents(rows)) area.value = "";
 });
 document.getElementById("add-subject").addEventListener("click", function(){
   var input = document.getElementById("new-subject");
