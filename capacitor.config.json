@@ -1,0 +1,6 @@
+{
+  "appId": "com.alshami.gradebook",
+  "appName": "سجل درجات الفصلين",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
