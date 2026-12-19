@@ -210,16 +210,17 @@
   <div class="stats" id="stats"></div>
 
   <nav class="tabs" role="tablist" aria-label="أقسام السجل">
-    <button role="tab" data-tab="entry" aria-selected="true">إدخال الدرجات</button>
+    <button role="tab" data-tab="entry" aria-selected="true">شاشة الدرجات</button>
     <button role="tab" data-tab="final" aria-selected="false">كشف الفصلين للمادة</button>
     <button role="tab" data-tab="all" aria-selected="false">إدارة الصفوف والكشوفات</button>
-    <button role="tab" data-tab="manage" aria-selected="false">إدارة الصفوف والطلاب والمواد</button>
+    <button role="tab" data-tab="manage" aria-selected="false">أسماء الطلاب والصفوف والمواد</button>
     <button role="tab" data-tab="settings" aria-selected="false">الإعدادات</button>
   </nav>
 
   <!-- 1) Grade entry -->
   <section class="panel active" id="panel-entry">
     <div class="print-head" id="print-head-entry"></div>
+    <div id="entry-wizard" class="card" style="margin-bottom:16px"></div>
     <div class="toolbar">
       <div class="field"><label for="entry-class">الصف</label><select id="entry-class"></select></div>
       <div class="field"><label for="entry-month">الشهر</label><select id="entry-month"><option value="0">الشهر الأول</option><option value="1">الشهر الثاني</option><option value="2">الشهر الثالث</option></select></div>
@@ -474,6 +475,7 @@ var ui = {
   entrySem:"s1",
   entryMonth:0,
   entryClass:"الكل",
+  entryStage:0,
   finalSubject: state.subjects.length ? state.subjects[0].id : null,
   finalSort:"name",
   allSort:"rank",
@@ -618,6 +620,35 @@ function gradeInput(subjectId, studentId, monthIdx, field, value, max, label){
 }
 function renderEntry(){
   var s = state.settings, mm = monthMax(), sm = semMax(), mi = Number(ui.entryMonth || 0);
+  var wiz=document.getElementById("entry-wizard"), stage=Number(ui.entryStage||0);
+  var classNames=state.classes.slice();
+  if(!classNames.length) classNames=Array.from(new Set(state.students.map(function(st){return String(st.className||"").trim();}).filter(Boolean)));
+  var back=stage>0?'<button class="btn ghost" data-wiz-back>رجوع</button>':"";
+  var wizard='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2 style="margin:0 0 5px">إدخال درجات الطلاب</h2><div class="hint">اختر خطوة بخطوة، وستظهر جميع المواد معاً في كشف واحد.</div></div>'+back+'</div>';
+  if(stage===0){
+    wizard+='<h3 style="margin:18px 0 10px">1 ـ اختر الفصل الدراسي</h3><div class="grid2">'+
+      '<button class="btn" data-wiz-sem="s1">الفصل الدراسي الأول</button><button class="btn" data-wiz-sem="s2">الفصل الدراسي الثاني</button></div>';
+  }else if(stage===1){
+    wizard+='<h3 style="margin:18px 0 10px">2 ـ اختر الصف</h3><div class="grid3">'+
+      (classNames.length?classNames.map(function(c){return '<button class="btn ghost" data-wiz-class="'+esc(c)+'">'+esc(c)+'</button>';}).join(""):'<div class="empty-state">لا توجد صفوف مسجلة. اذهب إلى شاشة أسماء الطلاب والصفوف وأنشئ الصف أولاً.</div>')+
+      '</div><div style="margin-top:12px"><button class="btn plain" data-goto="manage">إدارة الصفوف وأسماء الطلاب</button></div>';
+  }else if(stage===2){
+    wizard+='<h3 style="margin:18px 0 10px">3 ـ اختر شهر '+esc(SEM_NAMES[ui.entrySem])+'</h3><div class="grid3">'+
+      MONTH_NAMES.map(function(m,i){return '<button class="btn ghost" data-wiz-month="'+i+'">'+esc(m)+'</button>';}).join("")+'</div>';
+  }else{
+    wizard+='<div class="example" style="margin-top:14px"><b>'+esc(SEM_NAMES[ui.entrySem])+' — '+esc(ui.entryClass)+' — '+esc(MONTH_NAMES[mi])+'</b><br>سجل درجات جميع المواد للطلاب في هذا الشهر. المجموع يحسب تلقائياً.</div>'+
+      '<div class="actions"><button class="btn ghost" data-wiz-back>تغيير الشهر أو الصف أو الفصل</button></div>';
+  }
+  wiz.innerHTML=wizard;
+  var entryPanel=document.getElementById("panel-entry");
+  var toolbar=entryPanel.querySelector(".toolbar");
+  toolbar.style.display=stage===3?"":"none";
+  document.getElementById("entry-formula").style.display=stage===3?"":"none";
+  document.getElementById("entry-warn").style.display=stage===3?"":"none";
+  entryPanel.querySelector(".scroll-hint").style.display=stage===3?"":"none";
+  document.getElementById("entry-body").style.display=stage===3?"":"none";
+  if(stage!==3){document.getElementById("entry-body").innerHTML="";return;}
+
   var classes = Array.from(new Set(state.students.map(function(st){return String(st.className||"").trim()||"غير محدد";})));
   var classSelect = document.getElementById("entry-class");
   classSelect.innerHTML = '<option value="الكل">كل الصفوف</option>' + classes.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>';}).join("");
@@ -967,6 +998,13 @@ document.querySelectorAll(".tabs button").forEach(function(b){
   b.addEventListener("click", function(){ switchTab(b.dataset.tab); });
 });
 document.addEventListener("click", function(e){
+  var semPick=e.target.closest("[data-wiz-sem]");
+  if(semPick){ui.entrySem=semPick.dataset.wizSem;ui.entryStage=1;renderEntry();return;}
+  var classPick=e.target.closest("[data-wiz-class]");
+  if(classPick){ui.entryClass=classPick.dataset.wizClass;ui.entryStage=2;renderEntry();return;}
+  var monthPick=e.target.closest("[data-wiz-month]");
+  if(monthPick){ui.entryMonth=Number(monthPick.dataset.wizMonth);ui.entryStage=3;renderEntry();return;}
+  if(e.target.closest("[data-wiz-back]")){ui.entryStage=Math.max(0,Number(ui.entryStage||0)-1);renderEntry();return;}
   var goto = e.target.closest("[data-goto]");
   if(goto) switchTab(goto.dataset.goto);
   if(e.target.closest("[data-print]")) window.print();
