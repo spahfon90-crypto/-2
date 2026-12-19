@@ -1058,7 +1058,7 @@ document.addEventListener("click", function(e){
   if(monthPick){ui.entryMonth=Number(monthPick.dataset.wizMonth);ui.entryStage=3;renderEntry();return;}
   if(e.target.closest("[data-wiz-back]")){ui.entryStage=Math.max(0,Number(ui.entryStage||0)-1);renderEntry();return;}
   var goto = e.target.closest("[data-goto]");
-  if(goto) switchTab(goto.dataset.goto);
+  if(goto){if(goto.dataset.goto==="manage")ui.manageStage=0;switchTab(goto.dataset.goto);}
   if(e.target.closest("[data-print]")) window.print();
 });
 document.getElementById("entry-class").addEventListener("change",function(){ui.entryClass=this.value;renderEntry();});
