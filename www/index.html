@@ -56,9 +56,21 @@
   .stat.hero{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
   .stat.hero .label,.stat.hero .value small{color:inherit;opacity:.85}
 
-  .tabs{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:var(--shadow);position:sticky;top:10px;z-index:30}
+  .tabs{display:none;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:var(--shadow);position:sticky;top:10px;z-index:30}
   .tabs button{flex:1;min-height:46px;border:0;border-radius:10px;background:transparent;font-weight:600;color:var(--muted);padding:8px 4px;font-size:.98rem}
   .tabs button[aria-selected="true"]{background:var(--brand);color:var(--brand-ink)}
+  .home-screen{margin:18px 0 24px}
+  .home-title{font-size:1.12rem;margin:0 0 14px}
+  .home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .home-tile{display:flex;flex-direction:column;align-items:flex-start;text-align:right;gap:7px;min-height:142px;padding:17px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow)}
+  .home-tile:active{transform:scale(.985)}
+  .home-icon{font-size:1.8rem;line-height:1.2}
+  .home-tile strong{font-size:1.02rem;color:var(--ink)}
+  .home-tile small{font-size:.82rem;line-height:1.5;color:var(--muted)}
+  .screen-nav{display:flex;gap:8px;align-items:center;margin:0 0 14px}
+  .screen-nav button{min-height:42px;padding:7px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:600}
+  .screen-nav .screen-name{font-weight:700;margin-right:auto}
+  @media(max-width:520px){.home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-tile{min-height:132px;padding:13px}}
   .panel{display:none;margin-top:18px}
   .panel.active{display:block}
 
@@ -209,6 +221,17 @@
 
   <div class="stats" id="stats"></div>
 
+  <section id="home-screen" class="home-screen">
+    <h2 class="home-title">اختر القسم الذي تريد العمل فيه</h2>
+    <div class="home-grid">
+      <button class="home-tile" data-open-tab="manage"><span class="home-icon">👥</span><strong>أسماء الطلاب</strong><small>الصفوف وإضافة الأسماء والاستيراد من Excel</small></button>
+      <button class="home-tile" data-open-tab="entry"><span class="home-icon">📚</span><strong>الفصول الدراسية</strong><small>الفصل الأول أو الثاني ثم الشهر</small></button>
+      <button class="home-tile" data-open-tab="final"><span class="home-icon">📝</span><strong>كشوفات المواد</strong><small>عرض درجات الفصلين لكل مادة</small></button>
+      <button class="home-tile" data-open-tab="all"><span class="home-icon">📊</span><strong>الكشف العام</strong><small>نتائج جميع المواد والترتيب</small></button>
+      <button class="home-tile" data-open-tab="settings"><span class="home-icon">⚙️</span><strong>الإعدادات</strong><small>أوزان الدرجات وبيانات المدرسة</small></button>
+    </div>
+  </section>
+
   <nav class="tabs" role="tablist" aria-label="أقسام السجل">
     <button role="tab" data-tab="entry" aria-selected="true">شاشة الدرجات</button>
     <button role="tab" data-tab="final" aria-selected="false">كشف الفصلين للمادة</button>
@@ -219,6 +242,7 @@
 
   <!-- 1) Grade entry -->
   <section class="panel active" id="panel-entry">
+    <div class="screen-nav"><button type="button" data-home>⌂ الرئيسية</button><button type="button" data-section-back>رجوع</button><span class="screen-name">الفصول الدراسية وإدخال الدرجات</span></div>
     <div class="print-head" id="print-head-entry"></div>
     <div id="entry-wizard" class="card" style="margin-bottom:16px"></div>
     <div class="toolbar">
@@ -243,6 +267,7 @@
 
   <!-- 2) Final statement per subject -->
   <section class="panel" id="panel-final">
+    <div class="screen-nav"><button type="button" data-home>⌂ الرئيسية</button><button type="button" data-section-back>رجوع</button><span class="screen-name">كشوفات المواد</span></div>
     <div class="print-head" id="print-head-final"></div>
     <div class="toolbar">
       <div class="field"><label for="final-class">الصف</label><select id="final-class"></select></div>
@@ -268,6 +293,7 @@
 
   <!-- 3) All subjects -->
   <section class="panel" id="panel-all">
+    <div class="screen-nav"><button type="button" data-home>⌂ الرئيسية</button><button type="button" data-section-back>رجوع</button><span class="screen-name">الكشف العام</span></div>
     <div class="print-head" id="print-head-all"></div>
     <div class="toolbar">
       <div class="field"><label for="all-class">الصف</label><select id="all-class"></select></div>
@@ -289,6 +315,7 @@
 
   <!-- 4) Students & subjects -->
   <section class="panel" id="panel-manage">
+    <div class="screen-nav"><button type="button" data-home>⌂ الرئيسية</button><button type="button" data-section-back>رجوع</button><span class="screen-name">أسماء الطلاب والصفوف والمواد</span></div>
     <div class="card" style="margin-bottom:16px">
       <h2>إدارة الصفوف</h2>
       <p class="hint">أنشئ الصفوف أولاً، ثم وزّع الطلاب عليها. الصفوف هنا مستقلة عن قائمة الأسماء، ويمكن استخدامها في إدخال الدرجات والكشوفات.</p>
@@ -341,6 +368,7 @@
 
   <!-- 5) Settings -->
   <section class="panel" id="panel-settings">
+    <div class="screen-nav"><button type="button" data-home>⌂ الرئيسية</button><button type="button" data-section-back>رجوع</button><span class="screen-name">الإعدادات</span></div>
     <div class="grid2">
       <div class="card">
         <h2>درجات الاختبار — يضعها المستخدم</h2>
@@ -968,7 +996,14 @@ function exportAllCSV(){
 }
 
 /* ---------- Tabs & refresh ---------- */
+function showHome(){
+  document.querySelectorAll(".panel").forEach(function(p){p.classList.remove("active");});
+  document.getElementById("home-screen").style.display="block";
+  ui.tab="home";
+  window.scrollTo({top:0});
+}
 function switchTab(tab){
+  document.getElementById("home-screen").style.display = "none";
   ui.tab = tab;
   document.querySelectorAll(".tabs button").forEach(function(b){
     b.setAttribute("aria-selected", b.dataset.tab === tab ? "true" : "false");
@@ -998,6 +1033,10 @@ document.querySelectorAll(".tabs button").forEach(function(b){
   b.addEventListener("click", function(){ switchTab(b.dataset.tab); });
 });
 document.addEventListener("click", function(e){
+  if(e.target.closest("[data-home]")){showHome();return;}
+  if(e.target.closest("[data-section-back]")){if(ui.tab==="entry" && Number(ui.entryStage||0)>0){ui.entryStage=Math.max(0,Number(ui.entryStage)-1);renderEntry();}else{showHome();}return;}
+  var tile=e.target.closest("[data-open-tab]");
+  if(tile){switchTab(tile.dataset.openTab);return;}
   var semPick=e.target.closest("[data-wiz-sem]");
   if(semPick){ui.entrySem=semPick.dataset.wizSem;ui.entryStage=1;renderEntry();return;}
   var classPick=e.target.closest("[data-wiz-class]");
