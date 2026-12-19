@@ -625,6 +625,22 @@ function gradeInput(subjectId, studentId, monthIdx, field, value, max, label){
     ' value="' + esc(value) + '" aria-label="' + esc(label) + '"' +
     (invalid ? ' title="تجاوزت الدرجة القصوى (' + fmt(max) + ')"' : '') + ' />';
 }
+function finalExamInput(subjectId,studentId,value,max,label){
+  var raw=parseNum(value), invalid=raw!=null&&(raw<0||raw>max);
+  return '<input class="grade final-grade'+(invalid?" invalid":"")+'" type="number" step="any" min="0" inputmode="decimal" data-subject="'+subjectId+'" data-student="'+studentId+'" data-field="final" value="'+esc(value)+'" aria-label="'+esc(label)+'"'+(invalid?' title="تجاوزت الدرجة القصوى ('+fmt(max)+')"':"")+' />';
+}
+function updateFinalExamComputed(){
+  var invalidTotal=0, visible=state.students.filter(function(st){return ui.entryClass==="الكل"||(String(st.className||"").trim()||"غير محدد")===ui.entryClass;});
+  state.subjects.forEach(function(sub){visible.forEach(function(stu){
+    var c=calcSemester(sub.id,stu.id,ui.entrySem); invalidTotal+=c.invalidCount;
+    var a=document.querySelector('[data-final-contrib="'+sub.id+'-'+stu.id+'"]');
+    var b=document.querySelector('[data-final-total="'+sub.id+'-'+stu.id+'"]');
+    if(a)a.textContent=fmt(c.finalContrib); if(b)b.textContent=fmt(c.total);
+  });});
+  var warn=document.getElementById("entry-warn");
+  if(invalidTotal>0){warn.textContent="تنبيه: توجد درجات تجاوزت الحدود القصوى، وقد تم تمييزها بالأحمر.";warn.className="warn show";}
+  else{warn.textContent="";warn.className="warn";}
+}
 function renderEntry(){
   var s = state.settings, mm = monthMax(), sm = semMax(), mi = Number(ui.entryMonth || 0);
   var wiz=document.getElementById("entry-wizard"), stage=Number(ui.entryStage||0);
@@ -641,20 +657,23 @@ function renderEntry(){
       '</div><div style="margin-top:12px"><button class="btn plain" data-goto="manage">إدارة الصفوف وأسماء الطلاب</button></div>';
   }else if(stage===2){
     wizard+='<h3 style="margin:18px 0 10px">3 ـ اختر شهر '+esc(SEM_NAMES[ui.entrySem])+'</h3><div class="grid3">'+
-      MONTH_NAMES.map(function(m,i){return '<button class="btn ghost" data-wiz-month="'+i+'">'+esc(m)+'</button>';}).join("")+'</div>';
-  }else{
+      MONTH_NAMES.map(function(m,i){return '<button class="btn ghost" data-wiz-month="'+i+'">'+esc(m)+'</button>';}).join("")+'</div><div class="actions" style="margin-top:14px"><button class="btn" data-wiz-final-exam>رصد اختبار نهاية الفصل</button></div>';
+  }else if(stage===3){
     wizard+='<div class="example" style="margin-top:14px"><b>'+esc(SEM_NAMES[ui.entrySem])+' — '+esc(ui.entryClass)+' — '+esc(MONTH_NAMES[mi])+'</b><br>سجل درجات جميع المواد للطلاب في هذا الشهر. المجموع يحسب تلقائياً.</div>'+
       '<div class="actions"><button class="btn ghost" data-wiz-back>تغيير الشهر أو الصف أو الفصل</button></div>';
+  }else{
+    wizard+='<div class="example" style="margin-top:14px"><b>'+esc(SEM_NAMES[ui.entrySem])+' — '+esc(ui.entryClass)+' — اختبار نهاية الفصل</b><br>أدخل درجة الاختبار لكل طالب في كل مادة. ستظهر الدرجة المحولة ومجموع الفصل تلقائياً.</div>'+
+      '<div class="actions"><button class="btn ghost" data-wiz-back>رجوع لاختيار الصف أو الفصل</button></div>';
   }
   wiz.innerHTML=wizard;
   var entryPanel=document.getElementById("panel-entry");
   var toolbar=entryPanel.querySelector(".toolbar");
   toolbar.style.display=stage===3?"":"none";
-  document.getElementById("entry-formula").style.display=stage===3?"":"none";
-  document.getElementById("entry-warn").style.display=stage===3?"":"none";
-  entryPanel.querySelector(".scroll-hint").style.display=stage===3?"":"none";
-  document.getElementById("entry-body").style.display=stage===3?"":"none";
-  if(stage!==3){document.getElementById("entry-body").innerHTML="";return;}
+  document.getElementById("entry-formula").style.display=stage>=3?"":"none";
+  document.getElementById("entry-warn").style.display=stage>=3?"":"none";
+  entryPanel.querySelector(".scroll-hint").style.display=stage>=3?"":"none";
+  document.getElementById("entry-body").style.display=stage>=3?"":"none";
+  if(stage!==3 && stage!==4){document.getElementById("entry-body").innerHTML="";return;}
 
   var classes = Array.from(new Set(state.students.map(function(st){return String(st.className||"").trim()||"غير محدد";})));
   var classSelect = document.getElementById("entry-class");
@@ -662,15 +681,33 @@ function renderEntry(){
   if(classes.indexOf(ui.entryClass)<0 && ui.entryClass!=="الكل") ui.entryClass="الكل";
   classSelect.value=ui.entryClass;
   document.getElementById("entry-month").value=String(mi);
-  document.getElementById("entry-formula").innerHTML =
-    "درجات " + MONTH_NAMES[mi] + " لكل مادة: واجب 20 + مناقشة 20 + مواظبة 20 + اختبار بوزن " + fmt(s.monthExamWeight) +
-    "، والمجموع يُحسب تلقائياً من <b>" + fmt(mm) + "</b>. محصلة الفصل تُحسب من الأشهر الثلاثة وفق المعادلة المعتمدة.";
+  document.getElementById("entry-formula").innerHTML = stage===4
+    ? "اختبار نهاية الفصل: أدخل الدرجة من <b>" + fmt(s.finalExamMax) + "</b> لكل طالب ومادة. الدرجة المحولة ومجموع الفصل يظهران تلقائياً."
+    : "درجات " + MONTH_NAMES[mi] + " لكل مادة: واجب 20 + مناقشة 20 + مواظبة 20 + اختبار بوزن " + fmt(s.monthExamWeight) +
+      "، والمجموع يُحسب تلقائياً من <b>" + fmt(mm) + "</b>. محصلة الفصل تُحسب من الأشهر الثلاثة وفق المعادلة المعتمدة.";
   document.getElementById("print-head-entry").innerHTML =
-    printHeadHTML("كشف " + MONTH_NAMES[mi] + " — " + SEM_NAMES[ui.entrySem]);
+    printHeadHTML(stage===4 ? "اختبار نهاية الفصل — " + SEM_NAMES[ui.entrySem] : "كشف " + MONTH_NAMES[mi] + " — " + SEM_NAMES[ui.entrySem]);
   var body=document.getElementById("entry-body");
   if(!state.subjects.length){body.innerHTML=emptyStateHTML("لا توجد مواد بعد","أضف مادة أولاً.","إضافة مادة","manage");return;}
   var students=state.students.filter(function(st){return ui.entryClass==="الكل" || (String(st.className||"").trim()||"غير محدد")===ui.entryClass;});
   if(!students.length){body.innerHTML=emptyStateHTML("لا يوجد طلاب في هذا الصف","أضف الأسماء وحدد الصف من قائمة Excel، أو اختر كل الصفوف.","إدارة الطلاب","manage");return;}
+  if(stage===4){
+    var examHead='<tr><th class="name-col">اسم الطالب</th>'+state.subjects.map(function(sub){return '<th>'+esc(sub.name)+'<span class="max">درجة الاختبار من '+fmt(s.finalExamMax)+'</span></th><th>الدرجة المحولة</th><th class="g-result">مجموع الفصل</th>';}).join("")+'</tr>';
+    var examRows=students.map(function(stu,idx){
+      var cells='<td class="name-col"><span class="idx num">'+(idx+1)+'</span>'+esc(stu.name)+'</td>';
+      state.subjects.forEach(function(sub){
+        var g=getGrade(sub.id,stu.id,false), sem=g?g[ui.entrySem]:emptySem(), c=calcSemester(sub.id,stu.id,ui.entrySem);
+        cells+='<td>'+finalExamInput(sub.id,stu.id,sem.final,s.finalExamMax,"اختبار "+sub.name+" — "+stu.name)+'</td>';
+        cells+='<td class="num" data-final-contrib="'+sub.id+'-'+stu.id+'">'+fmt(c.finalContrib)+'</td>';
+        cells+='<td class="calc-final num" data-final-total="'+sub.id+'-'+stu.id+'">'+fmt(c.total)+'</td>';
+      });
+      return '<tr data-row="'+stu.id+'">'+cells+'</tr>';
+    }).join("");
+    var examWidth=Math.max(700,190+state.subjects.length*300);
+    body.innerHTML='<div class="table-wrap"><table class="entry" style="min-width:'+examWidth+'px"><thead>'+examHead+'</thead><tbody>'+examRows+'</tbody></table></div>';
+    updateFinalExamComputed();
+    return;
+  }
   var head='<tr><th class="name-col" rowspan="2">اسم الطالب</th>';
   state.subjects.forEach(function(sub,i){head+='<th class="g-month'+(i%2?" alt":"")+'" colspan="5">'+esc(sub.name)+'</th>';});
   head+='</tr><tr class="sub">';
@@ -1056,7 +1093,8 @@ document.addEventListener("click", function(e){
   if(classPick){ui.entryClass=classPick.dataset.wizClass;ui.entryStage=2;renderEntry();return;}
   var monthPick=e.target.closest("[data-wiz-month]");
   if(monthPick){ui.entryMonth=Number(monthPick.dataset.wizMonth);ui.entryStage=3;renderEntry();return;}
-  if(e.target.closest("[data-wiz-back]")){ui.entryStage=Math.max(0,Number(ui.entryStage||0)-1);renderEntry();return;}
+  if(e.target.closest("[data-wiz-final-exam]")){ui.entryStage=4;renderEntry();return;}
+  if(e.target.closest("[data-wiz-back]")){ui.entryStage=ui.entryStage===4?2:Math.max(0,Number(ui.entryStage||0)-1);renderEntry();return;}
   var goto = e.target.closest("[data-goto]");
   if(goto){if(goto.dataset.goto==="manage")ui.manageStage=0;switchTab(goto.dataset.goto);}
   if(e.target.closest("[data-print]")) window.print();
@@ -1089,11 +1127,13 @@ var entryBody = document.getElementById("entry-body");
 entryBody.addEventListener("input", function(e){
   var input=e.target.closest("input.grade"); if(!input) return;
   var subjectId=input.dataset.subject, g=getGrade(subjectId,input.dataset.student,true), sem=g[ui.entrySem];
-  sem.months[Number(input.dataset.month)][input.dataset.field]=input.value;
-  var max=input.dataset.field==="exam"?state.settings.monthExamMax:20, raw=parseNum(input.value);
+  var isFinal=input.dataset.field==="final";
+  if(isFinal) sem.final=input.value;
+  else sem.months[Number(input.dataset.month)][input.dataset.field]=input.value;
+  var max=isFinal?state.settings.finalExamMax:(input.dataset.field==="exam"?state.settings.monthExamMax:20), raw=parseNum(input.value);
   var invalid=raw!=null&&(raw<0||raw>max);
   input.classList.toggle("invalid",invalid); input.title=invalid?"تجاوزت الدرجة القصوى ("+fmt(max)+")":"";
-  saveSoon(); updateEntryComputed();
+  saveSoon(); if(isFinal)updateFinalExamComputed();else updateEntryComputed();
 });
 entryBody.addEventListener("keydown", function(e){
   var input=e.target.closest("input.grade"); if(!input||e.key!=="Enter") return;
