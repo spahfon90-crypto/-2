@@ -288,9 +288,19 @@
 
   <!-- 4) Students & subjects -->
   <section class="panel" id="panel-manage">
+    <div class="card" style="margin-bottom:16px">
+      <h2>إدارة الصفوف</h2>
+      <p class="hint">أنشئ الصفوف أولاً، ثم وزّع الطلاب عليها. الصفوف هنا مستقلة عن قائمة الأسماء، ويمكن استخدامها في إدخال الدرجات والكشوفات.</p>
+      <div class="add-row">
+        <div class="field"><label for="new-class">اسم الصف</label><input id="new-class" type="text" placeholder="مثال: الصف السادس / أ"></div>
+        <button class="btn" id="add-class" style="align-self:end">إنشاء الصف</button>
+      </div>
+      <div class="presets" id="class-list"></div>
+      <p class="count-note" id="class-count"></p>
+    </div>
     <div class="grid2">
       <div class="card">
-        <h2>الطلاب</h2>
+        <h2>قائمة الطلاب</h2>
         <p class="hint">أضف طالباً واحداً، أو الصق قائمة الأسماء دفعة واحدة (كل اسم في سطر). يمكنك تعديل أي اسم مباشرة من القائمة.</p>
         <div class="add-row">
           <div class="field">
@@ -419,12 +429,15 @@ function defaultState(){
   return {
     settings:{ monthExamMax:40, monthExamWeight:40, finalExamMax:30, finalExamWeight:30, school:"", className:"", year:"" },
     students:[],
+    classes:[],
     subjects:[{id:uid(), name:"القرآن"}],
     grades:{}
   };
 }
 var state = load();
+if(!Array.isArray(state.classes)) state.classes=[];
 state.students.forEach(function(stu){
+  if(stu.className && state.classes.indexOf(stu.className)<0) state.classes.push(stu.className);
   if(!stu.gender) stu.gender = "غير محدد";
   if(!stu.className) stu.className = "";
 });
@@ -728,12 +741,20 @@ function renderAll(){
 function renderManage(){
   sortStudents();
   var sl = document.getElementById("student-list");
+  var classOptions='<option value="">غير محدد</option>'+state.classes.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>';}).join("");
   sl.innerHTML = state.students.map(function(stu, i){
     return '<li><span class="idx num">' + (i + 1) + '</span>' +
       '<input type="text" value="' + esc(stu.name) + '" data-rename-student="' + stu.id + '" aria-label="اسم الطالب" />' +
-      '<span class="meta">' + esc(stu.gender || "غير محدد") + (stu.className ? " · " + esc(stu.className) : "") + '</span>' +
+      '<select data-student-class="' + stu.id + '" aria-label="صف الطالب">' + classOptions + '</select>' +
+      '<span class="meta">' + esc(stu.gender || "غير محدد") + '</span>' +
       '<button class="icon-btn" data-delete-student="' + stu.id + '">حذف</button></li>';
   }).join("");
+  sl.querySelectorAll("[data-student-class]").forEach(function(sel){
+    var stu=state.students.find(function(x){return x.id===sel.dataset.studentClass;});
+    sel.value=stu?stu.className||"":"";
+  });
+  document.getElementById("class-list").innerHTML=state.classes.map(function(c){return '<span class="chip">'+esc(c)+' <button type="button" data-delete-class="'+esc(c)+'" aria-label="حذف الصف">×</button></span>';}).join("");
+  document.getElementById("class-count").textContent="عدد الصفوف: "+state.classes.length;
   document.getElementById("student-count").textContent = state.students.length
     ? "عدد الطلاب: " + state.students.length : "لا يوجد طلاب بعد — أضف أول اسم من الأعلى.";
 
@@ -999,6 +1020,13 @@ entryBody.addEventListener("focusin", function(e){
 });
 
 /* Manage */
+document.getElementById("add-class").addEventListener("click",function(){
+  var input=document.getElementById("new-class"), name=input.value.trim();
+  if(!name)return;
+  if(state.classes.indexOf(name)>=0){toast("هذا الصف موجود بالفعل.");return;}
+  state.classes.push(name); input.value=""; save(); refreshAll(); toast("تم إنشاء الصف.");
+});
+document.getElementById("new-class").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();document.getElementById("add-class").click();}});
 document.getElementById("add-student").addEventListener("click", function(){
   var input = document.getElementById("new-student");
   if(addStudents([{name:input.value, gender:"غير محدد"}])) input.value = "";
@@ -1025,6 +1053,12 @@ document.getElementById("new-subject").addEventListener("keydown", function(e){
   if(e.key === "Enter"){ e.preventDefault(); document.getElementById("add-subject").click(); }
 });
 document.getElementById("panel-manage").addEventListener("click", function(e){
+  var delClass=e.target.closest("[data-delete-class]");
+  if(delClass){
+    var cname=delClass.dataset.deleteClass;
+    if(state.students.some(function(st){return st.className===cname;})){toast("انقل الطلاب إلى صف آخر قبل حذف هذا الصف.");return;}
+    state.classes=state.classes.filter(function(c){return c!==cname;});save();refreshAll();return;
+  }
   var preset = e.target.closest("[data-preset]");
   if(preset && !preset.disabled){ addSubject(preset.dataset.preset); return; }
   var delStu = e.target.closest("[data-delete-student]");
@@ -1062,6 +1096,8 @@ document.getElementById("panel-manage").addEventListener("input", function(e){
   }
 });
 document.getElementById("panel-manage").addEventListener("change", function(e){
+  var cls=e.target.closest("[data-student-class]");
+  if(cls){var st=state.students.find(function(x){return x.id===cls.dataset.studentClass;});if(st){st.className=cls.value;save();refreshAll();}return;}
   if(e.target.closest("[data-rename-student],[data-rename-subject]")){
     state.students.forEach(function(x){ x.name = x.name.trim() || "بدون اسم"; });
     state.subjects.forEach(function(x){ x.name = x.name.trim() || "بدون اسم"; });
