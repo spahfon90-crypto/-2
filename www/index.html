@@ -268,6 +268,7 @@
 
   <!-- 2) Final statement per subject -->
   <section class="panel" id="panel-final">
+    <div id="final-wizard" class="card" style="margin-bottom:16px"></div>
     <div class="screen-nav"><button type="button" data-home>⌂ الرئيسية</button><button type="button" data-section-back>رجوع</button><span class="screen-name">كشوفات المواد</span></div>
     <div class="print-head" id="print-head-final"></div>
     <div class="toolbar">
@@ -294,6 +295,7 @@
 
   <!-- 3) All subjects -->
   <section class="panel" id="panel-all">
+    <div id="all-wizard" class="card" style="margin-bottom:16px"></div>
     <div class="screen-nav"><button type="button" data-home>⌂ الرئيسية</button><button type="button" data-section-back>رجوع</button><span class="screen-name">الكشف العام</span></div>
     <div class="print-head" id="print-head-all"></div>
     <div class="toolbar">
@@ -476,6 +478,10 @@ var ui = {
   entryStage:0,
   manageStage:0,
   manageClass:"",
+  finalStage:0,
+  finalSem:"s1",
+  allStage:0,
+  allSem:"s1",
   finalSubject: state.subjects.length ? state.subjects[0].id : null,
   finalSort:"name",
   allSort:"rank",
@@ -716,23 +722,46 @@ function fillClassSelect(id){
   el.value=ui.reportClass;
 }
 function reportStudents(){return state.students.filter(function(st){return ui.reportClass==="الكل"||(String(st.className||"").trim()||"غير محدد")===ui.reportClass;});}
+function reportClassNames(){
+  var names=state.classes.slice();
+  if(!names.length)names=Array.from(new Set(state.students.map(function(st){return String(st.className||"").trim();}).filter(Boolean)));
+  return names;
+}
 function renderFinal(){
-  var s=state.settings, students=reportStudents();
+  var stage=Number(ui.finalStage||0), wiz=document.getElementById("final-wizard");
+  var classes=reportClassNames();
+  var html='<div class="screen-nav"><button type="button" data-home>⌂ الرئيسية</button><button type="button" data-report-back="final">رجوع</button><b>كشف مادة دراسية</b></div>';
+  if(stage===0){
+    html+='<h2>اختر الفصل الدراسي</h2><p class="hint">حدد الفصل الذي تريد استخراج كشفه.</p><div class="grid2"><button class="btn ghost" data-report-sem="final:s1">الفصل الأول</button><button class="btn ghost" data-report-sem="final:s2">الفصل الثاني</button></div>';
+  }else if(stage===1){
+    html+='<h2>اختر الصف</h2><p class="hint">'+esc(SEM_NAMES[ui.finalSem])+' — اختر الصف المطلوب.</p><div class="presets">'+(classes.length?classes.map(function(c){return '<button data-report-class="final:'+esc(c)+'">'+esc(c)+'</button>';}).join(""):'<span class="hint">لا توجد صفوف مسجلة بعد.</span>')+'</div>';
+  }else if(stage===2){
+    html+='<h2>اختر المادة</h2><p class="hint">'+esc(SEM_NAMES[ui.finalSem])+' — '+esc(ui.reportClass)+'</p><div class="presets">'+state.subjects.map(function(sub){return '<button data-report-subject="'+esc(sub.id)+'">'+esc(sub.name)+'</button>';}).join("")+'</div>';
+  }else{html+='<div class="example"><b>'+esc(SEM_NAMES[ui.finalSem])+' — '+esc(ui.reportClass)+' — '+esc(subjectName(ui.finalSubject))+'</b><br>كشف درجات المادة للفصل المختار.</div>';}
+  wiz.innerHTML=html;
+  var ready=stage===3;
+  ["final-class","final-subject","final-sort","final-csv"].forEach(function(id){var el=document.getElementById(id);if(el)el.closest(".toolbar").style.display=ready?"":"none";});
+  document.querySelector("#panel-final .toolbar").style.display=ready?"":"none";
+  document.getElementById("final-formula").style.display=ready?"":"none";
+  document.querySelector("#panel-final .scroll-hint").style.display=ready?"":"none";
+  document.getElementById("final-body").style.display=ready?"":"none";
+  if(!ready)return;
+  var students=reportStudents(), body=document.getElementById("final-body"), key=ui.finalSem;
   fillClassSelect("final-class");
-  document.getElementById("final-formula").innerHTML="كشف "+esc(subjectName(ui.finalSubject))+" للفصلين: محصلة كل فصل من 20 + اختبار المادة = مجموع الفصل، ومجموع المادة من "+fmt(subjectMax())+".";
-  document.getElementById("print-head-final").innerHTML=printHeadHTML("كشف "+subjectName(ui.finalSubject)+" — "+SEM_NAMES.s1+" و"+SEM_NAMES.s2);
-  var body=document.getElementById("final-body");
+  document.getElementById("final-subject").value=ui.finalSubject;
+  document.getElementById("final-formula").innerHTML="كشف "+esc(subjectName(ui.finalSubject))+" — "+esc(SEM_NAMES[key])+": المحصلة من 20 + درجة الاختبار وفق الوزن المحدد، والمجموع يحسب تلقائياً.";
+  document.getElementById("print-head-final").innerHTML=printHeadHTML("كشف "+subjectName(ui.finalSubject)+" — "+SEM_NAMES[key]);
   if(!state.subjects.length){body.innerHTML=emptyStateHTML("لا توجد مواد بعد","أضف مادة أولاً.","إضافة مادة","manage");return;}
   if(!students.length){body.innerHTML=emptyStateHTML("لا يوجد طلاب في هذا الصف","أضف الطلاب وحدد صفوفهم.","إدارة الطلاب","manage");return;}
-  var rowsData=students.map(function(stu,idx){return {stu:stu,idx:idx,calc:calcSubject(ui.finalSubject,stu.id)};});
-  if(ui.finalSort==="total")rowsData.sort(function(a,b){return b.calc.grand-a.calc.grand||a.idx-b.idx;});
-  var head='<tr><th class="name-col" rowspan="2">الاسم</th><th class="g-month" colspan="3">الفصل الأول</th><th class="g-sem2" colspan="3">الفصل الثاني</th><th class="g-result" colspan="2">مجموع المادة</th></tr><tr class="sub"><th>المحصلة</th><th>الاختبار</th><th>المجموع</th><th>المحصلة</th><th>الاختبار</th><th>المجموع</th><th>المجموع العام</th><th>النسبة</th></tr>';
-  var sums=[0,0,0,0,0,0,0,0], rows=rowsData.map(function(r){
-    var c=r.calc, vals=[c.s1.mahsala,c.s1.finalContrib,c.s1.total,c.s2.mahsala,c.s2.finalContrib,c.s2.total,c.grand,c.pct];
+  var rowsData=students.map(function(stu,idx){return {stu:stu,idx:idx,calc:calcSubject(ui.finalSubject,stu.id)[key]};});
+  if(ui.finalSort==="total")rowsData.sort(function(a,b){return b.calc.total-a.calc.total||a.idx-b.idx;});
+  var head='<tr><th class="name-col">اسم الطالب</th><th>المحصلة</th><th>الاختبار</th><th class="g-result">المجموع</th><th>النسبة</th></tr>';
+  var sums=[0,0,0,0], rows=rowsData.map(function(r){
+    var c=r.calc, pct=semMax()>0?c.total/semMax()*100:0, vals=[c.mahsala,c.finalContrib,c.total,pct];
     vals.forEach(function(v,i){sums[i]+=v;});
-    return '<tr><td class="name-col">'+esc(r.stu.name)+'</td>'+vals.map(function(v,i){return '<td class="'+(i===2?"calc":i===5?"calc-month":i===6?"calc-final":"")+' num">'+fmt(v)+(i===7?"٪":"")+'</td>';}).join("")+'</tr>';
+    return '<tr><td class="name-col">'+esc(r.stu.name)+'</td>'+vals.map(function(v,i){return '<td class="'+(i===2?"calc-final":"num")+'">'+fmt(v)+(i===3?"٪":"")+'</td>';}).join("")+'</tr>';
   }).join("");
-  var n=rowsData.length,foot='<tr><td class="name-col">متوسط الطلاب</td>'+sums.map(function(v,i){return '<td>'+fmt(v/n)+(i===7?"٪":"")+'</td>';}).join("")+'</tr>';
+  var n=rowsData.length,foot='<tr><td class="name-col">متوسط الطلاب</td>'+sums.map(function(v,i){return '<td>'+fmt(v/n)+(i===3?"٪":"")+'</td>';}).join("")+'</tr>';
   body.innerHTML='<div class="table-wrap"><table class="final"><thead>'+head+'</thead><tbody>'+rows+'</tbody><tfoot>'+foot+'</tfoot></table></div>';
 }
 /* ---------- 3) All subjects ---------- */
@@ -750,22 +779,35 @@ function overallRows(){
   return rows;
 }
 function renderAll(){
-  var students=reportStudents(), body=document.getElementById("all-body");
+  var stage=Number(ui.allStage||0), wiz=document.getElementById("all-wizard"), classes=reportClassNames();
+  var html='<div class="screen-nav"><button type="button" data-home>⌂ الرئيسية</button><button type="button" data-report-back="all">رجوع</button><b>الكشف العام</b></div>';
+  if(stage===0){
+    html+='<h2>اختر الفصل الدراسي</h2><p class="hint">سيظهر كشف جميع المواد للفصل المختار.</p><div class="grid2"><button class="btn ghost" data-report-sem="all:s1">الفصل الأول</button><button class="btn ghost" data-report-sem="all:s2">الفصل الثاني</button></div>';
+  }else if(stage===1){
+    html+='<h2>اختر الصف</h2><p class="hint">'+esc(SEM_NAMES[ui.allSem])+'</p><div class="presets">'+(classes.length?classes.map(function(c){return '<button data-report-class="all:'+esc(c)+'">'+esc(c)+'</button>';}).join(""):'<span class="hint">لا توجد صفوف مسجلة بعد.</span>')+'</div>';
+  }else{html+='<div class="example"><b>'+esc(SEM_NAMES[ui.allSem])+' — '+esc(ui.reportClass)+'</b><br>الكشف العام لجميع المواد.</div>';}
+  wiz.innerHTML=html;
+  var ready=stage===2;
+  document.querySelector("#panel-all .toolbar").style.display=ready?"":"none";
+  document.getElementById("all-formula").style.display=ready?"":"none";
+  document.querySelector("#panel-all .scroll-hint").style.display=ready?"":"none";
+  document.getElementById("all-body").style.display=ready?"":"none";
+  if(!ready)return;
+  var students=reportStudents(), body=document.getElementById("all-body"), key=ui.allSem;
   fillClassSelect("all-class");
-  var maxTotal=state.subjects.length*subjectMax();
-  document.getElementById("all-formula").innerHTML="كشف عام للصف المحدد: تحت كل مادة محصلة الفصل الأول واختباره، ثم محصلة الفصل الثاني واختباره، ثم مجموع المادة.";
-  document.getElementById("print-head-all").innerHTML=printHeadHTML("الكشف العام للفصلين — جميع المواد");
-  if(!students.length){body.innerHTML=emptyStateHTML("لا يوجد طلاب في هذا الصف","أضف أسماء الطلاب وحدد الصفوف من Excel.","إدارة الطلاب","manage");return;}
+  document.getElementById("all-formula").innerHTML="كشف عام لجميع المواد — "+esc(SEM_NAMES[key])+" — محصلة الفصل واختباره ومجموع كل مادة.";
+  document.getElementById("print-head-all").innerHTML=printHeadHTML("الكشف العام — "+SEM_NAMES[key]);
+  if(!students.length){body.innerHTML=emptyStateHTML("لا يوجد طلاب في هذا الصف","أضف أسماء الطلاب وحدد صفوفهم.","إدارة الطلاب","manage");return;}
   if(!state.subjects.length){body.innerHTML=emptyStateHTML("لا توجد مواد بعد","أضف مادة أولاً.","إضافة مادة","manage");return;}
-  var head='<tr><th class="name-col" rowspan="2">اسم الطالب</th>'+state.subjects.map(function(sub){return '<th class="g-month" colspan="5">'+esc(sub.name)+'</th>';}).join("")+'</tr><tr class="sub">';
-  state.subjects.forEach(function(){head+='<th>محصلة الأول</th><th>اختبار الأول</th><th>محصلة الثاني</th><th>اختبار الثاني</th><th>المجموع</th>';});
+  var head='<tr><th class="name-col" rowspan="2">اسم الطالب</th>'+state.subjects.map(function(sub){return '<th class="g-month" colspan="3">'+esc(sub.name)+'</th>';}).join("")+'</tr><tr class="sub">';
+  state.subjects.forEach(function(){head+='<th>المحصلة</th><th>الاختبار</th><th>المجموع</th>';});
   head+='</tr>';
   var rows=students.map(function(stu,idx){
     var cells='<td class="name-col"><span class="idx">'+(idx+1)+'</span>'+esc(stu.name)+'</td>';
-    state.subjects.forEach(function(sub){var c=calcSubject(sub.id,stu.id);cells+='<td>'+fmt(c.s1.mahsala)+'</td><td>'+fmt(c.s1.finalContrib)+'</td><td>'+fmt(c.s2.mahsala)+'</td><td>'+fmt(c.s2.finalContrib)+'</td><td class="calc-final">'+fmt(c.grand)+'</td>';});
+    state.subjects.forEach(function(sub){var c=calcSubject(sub.id,stu.id)[key];cells+='<td>'+fmt(c.mahsala)+'</td><td>'+fmt(c.finalContrib)+'</td><td class="calc-final">'+fmt(c.total)+'</td>';});
     return '<tr>'+cells+'</tr>';
   }).join("");
-  var minWidth=Math.max(900,190+state.subjects.length*430);
+  var minWidth=Math.max(700,190+state.subjects.length*250);
   body.innerHTML='<div class="table-wrap"><table class="all" style="min-width:'+minWidth+'px"><thead>'+head+'</thead><tbody>'+rows+'</tbody></table></div>';
 }
 /* ---------- 4) Students & subjects ---------- */
@@ -994,9 +1036,17 @@ document.querySelectorAll(".tabs button").forEach(function(b){
 });
 document.addEventListener("click", function(e){
   if(e.target.closest("[data-home]")){showHome();return;}
-  if(e.target.closest("[data-section-back]")){if(ui.tab==="entry" && Number(ui.entryStage||0)>0){ui.entryStage=Math.max(0,Number(ui.entryStage)-1);renderEntry();}else{showHome();}return;}
+  if(e.target.closest("[data-section-back]")){if(ui.tab==="entry" && Number(ui.entryStage||0)>0){ui.entryStage=Math.max(0,Number(ui.entryStage)-1);renderEntry();}else if(ui.tab==="final" && ui.finalStage>0){ui.finalStage--;renderFinal();}else if(ui.tab==="all" && ui.allStage>0){ui.allStage--;renderAll();}else{showHome();}return;}
   var tile=e.target.closest("[data-open-tab]");
   if(tile){if(tile.dataset.openTab==="subjects"){ui.manageStage=2;switchTab("manage");}else{if(tile.dataset.openTab==="manage")ui.manageStage=0;switchTab(tile.dataset.openTab);}return;}
+  var semChoice=e.target.closest("[data-report-sem]");
+  if(semChoice){var p=semChoice.dataset.reportSem.split(":");if(p[0]==="final"){ui.finalSem=p[1];ui.finalStage=1;renderFinal();}else{ui.allSem=p[1];ui.allStage=1;renderAll();}return;}
+  var reportClass=e.target.closest("[data-report-class]");
+  if(reportClass){var cp=reportClass.dataset.reportClass.split(":");ui.reportClass=cp[1];if(cp[0]==="final"){ui.finalStage=2;renderFinal();}else{ui.allStage=2;renderAll();}return;}
+  var reportSub=e.target.closest("[data-report-subject]");
+  if(reportSub){ui.finalSubject=reportSub.dataset.reportSubject;ui.finalStage=3;renderFinal();return;}
+  var reportBack=e.target.closest("[data-report-back]");
+  if(reportBack){if(reportBack.dataset.reportBack==="final"){ui.finalStage=Math.max(0,ui.finalStage-1);renderFinal();}else{ui.allStage=Math.max(0,ui.allStage-1);renderAll();}return;}
   var classTile=e.target.closest("[data-manage-class]");if(classTile){ui.manageClass=classTile.dataset.manageClass;ui.manageStage=1;renderManage();return;}
   if(e.target.closest("[data-manage-back]")){if(ui.manageStage===1){ui.manageStage=0;renderManage();}else if(ui.manageStage===2){showHome();}else{showHome();}return;}
   var semPick=e.target.closest("[data-wiz-sem]");
