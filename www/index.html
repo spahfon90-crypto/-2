@@ -68,6 +68,7 @@
   .home-tile strong{font-size:1.02rem;color:var(--ink)}
   .home-tile small{font-size:.82rem;line-height:1.5;color:var(--muted)}
   .screen-nav{display:flex;gap:8px;align-items:center;margin:0 0 14px}
+  .class-choice{display:inline-flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin:3px}
   .screen-nav button{min-height:42px;padding:7px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:600}
   .screen-nav .screen-name{font-weight:700;margin-right:auto}
   @media(max-width:520px){.home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-tile{min-height:132px;padding:13px}}
@@ -820,7 +821,7 @@ function renderManage(){
   document.getElementById("manage-student-stage").style.display=stage===1?"":"none";
   document.getElementById("manage-subject-stage").style.display=stage===2?"":"none";
   document.getElementById("manage-screen-title").textContent=stage===0?"أسماء الطلاب — الصفوف":stage===1?"أسماء طلاب "+ui.manageClass:"المواد الدراسية";
-  document.getElementById("class-list").innerHTML=classNames.map(function(c){return '<button type="button" class="btn ghost" data-manage-class="'+esc(c)+'">'+esc(c)+' <span class="meta">›</span></button>';}).join("");
+  document.getElementById("class-list").innerHTML=classNames.map(function(c){return '<span class="class-choice"><button type="button" class="btn ghost" data-manage-class="'+esc(c)+'">'+esc(c)+' ←</button><button type="button" class="icon-btn" data-delete-class="'+esc(c)+'" aria-label="حذف الصف">×</button></span>';}).join("");
   document.getElementById("class-count").textContent="عدد الصفوف: "+classNames.length;
   if(stage===1){
     document.getElementById("student-stage-title").textContent="أسماء طلاب "+ui.manageClass;
