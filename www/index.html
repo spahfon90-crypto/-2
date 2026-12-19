@@ -224,7 +224,8 @@
   <section id="home-screen" class="home-screen">
     <h2 class="home-title">اختر القسم الذي تريد العمل فيه</h2>
     <div class="home-grid">
-      <button class="home-tile" data-open-tab="manage"><span class="home-icon">👥</span><strong>أسماء الطلاب</strong><small>الصفوف وإضافة الأسماء والاستيراد من Excel</small></button>
+      <button class="home-tile" data-open-tab="manage"><span class="home-icon">👥</span><strong>أسماء الطلاب</strong><small>اختر الصف ثم أضف أسماء طلابه أو انسخها</small></button>
+      <button class="home-tile" data-open-tab="subjects"><span class="home-icon">📘</span><strong>المواد</strong><small>إضافة المواد وترتيبها وإدارتها</small></button>
       <button class="home-tile" data-open-tab="entry"><span class="home-icon">📚</span><strong>الفصول الدراسية</strong><small>الفصل الأول أو الثاني ثم الشهر</small></button>
       <button class="home-tile" data-open-tab="final"><span class="home-icon">📝</span><strong>كشوفات المواد</strong><small>عرض درجات الفصلين لكل مادة</small></button>
       <button class="home-tile" data-open-tab="all"><span class="home-icon">📊</span><strong>الكشف العام</strong><small>نتائج جميع المواد والترتيب</small></button>
@@ -315,54 +316,23 @@
 
   <!-- 4) Students & subjects -->
   <section class="panel" id="panel-manage">
-    <div class="screen-nav"><button type="button" data-home>⌂ الرئيسية</button><button type="button" data-section-back>رجوع</button><span class="screen-name">أسماء الطلاب والصفوف والمواد</span></div>
-    <div class="card" style="margin-bottom:16px">
-      <h2>إدارة الصفوف</h2>
-      <p class="hint">أنشئ الصفوف أولاً، ثم وزّع الطلاب عليها. الصفوف هنا مستقلة عن قائمة الأسماء، ويمكن استخدامها في إدخال الدرجات والكشوفات.</p>
-      <div class="add-row">
-        <div class="field"><label for="new-class">اسم الصف</label><input id="new-class" type="text" placeholder="مثال: الصف السادس / أ"></div>
-        <button class="btn" id="add-class" style="align-self:end">إنشاء الصف</button>
-      </div>
-      <div class="presets" id="class-list"></div>
-      <p class="count-note" id="class-count"></p>
+    <div class="screen-nav"><button type="button" data-home>⌂ الرئيسية</button><button type="button" data-manage-back>رجوع</button><span class="screen-name" id="manage-screen-title">أسماء الطلاب</span></div>
+    <div id="manage-class-stage" class="card">
+      <h2>اختر الصف</h2><p class="hint">اختر الصف لعرض أسمائه وإضافة الطلاب إليه.</p>
+      <div class="add-row"><div class="field"><label for="new-class">اسم الصف الجديد</label><input id="new-class" type="text" placeholder="مثال: الصف السادس / أ"></div><button class="btn" id="add-class" style="align-self:end">إضافة الصف</button></div>
+      <div class="presets" id="class-list"></div><p class="count-note" id="class-count"></p>
     </div>
-    <div class="grid2">
-      <div class="card">
-        <h2>قائمة الطلاب</h2>
-        <p class="hint">أضف طالباً واحداً، أو الصق قائمة الأسماء دفعة واحدة (كل اسم في سطر). يمكنك تعديل أي اسم مباشرة من القائمة.</p>
-        <div class="add-row">
-          <div class="field">
-            <label for="new-student" class="sub" style="font-size:.92rem;color:var(--ink);font-weight:600">اسم الطالب</label>
-            <input id="new-student" type="text" placeholder="مثال: محمد أحمد" autocomplete="off" />
-          </div>
-          <button class="btn" id="add-student" style="align-self:end">إضافة</button>
-        </div>
-        <div class="field" style="margin-top:14px">
-          <label for="bulk-students">نسخ الأسماء من Excel <span class="sub">(انسخ عمود الاسم وعمود النوع ثم الصقهما هنا)</span></label>
-          <p class="hint">يمكن لصق عمود الأسماء وحده، أو عمودين: الاسم ثم النوع (ذكر/أنثى). ويمكن إضافة الصف في العمود الثالث. الترتيب يُضبط تلقائياً: الذكور ثم الإناث، وداخل كل مجموعة أبجدياً.</p>
-          <textarea id="bulk-students" placeholder="محمد أحمد&#9;ذكر&#9;الصف الأول&#10;سارة خالد&#9;أنثى&#9;الصف الأول"></textarea>
-        </div>
-        <div class="actions">
-          <button class="btn ghost" id="add-bulk">إضافة الأسماء</button>
-        </div>
-        <ul class="list" id="student-list"></ul>
-        <p class="count-note" id="student-count"></p>
-      </div>
-
-      <div class="card">
-        <h2>المواد</h2>
-        <p class="hint">بدأنا بمادة القرآن، وأضف بقية المواد من الأزرار الجاهزة أو اكتب اسم مادة جديدة. حذف مادة يحذف درجاتها أيضاً.</p>
-        <div class="add-row">
-          <div class="field">
-            <label for="new-subject" style="font-size:.92rem;font-weight:600">اسم المادة</label>
-            <input id="new-subject" type="text" placeholder="مثال: الرياضيات" autocomplete="off" />
-          </div>
-          <button class="btn" id="add-subject" style="align-self:end">إضافة</button>
-        </div>
-        <div class="presets" id="subject-presets"></div>
-        <ul class="list" id="subject-list"></ul>
-        <p class="count-note" id="subject-count"></p>
-      </div>
+    <div id="manage-student-stage" class="card" style="display:none">
+      <h2 id="student-stage-title">طلاب الصف</h2><p class="hint">أضف طالباً واحداً أو الصق أسماء الطلاب دفعة واحدة. ستُسند الأسماء تلقائياً إلى الصف المختار.</p>
+      <div class="add-row"><div class="field"><label for="new-student">اسم الطالب</label><input id="new-student" type="text" placeholder="اكتب اسم الطالب" autocomplete="off"></div><button class="btn" id="add-student" style="align-self:end">إضافة طالب</button></div>
+      <div class="field" style="margin-top:14px"><label for="bulk-students">نسخ الطلاب من Excel</label><p class="hint">الصق الأسماء، أو الاسم ثم النوع (ذكر/أنثى). يمكن أيضاً لصق الصف في العمود الثالث.</p><textarea id="bulk-students" placeholder="محمد أحمد&#9;ذكر&#10;سارة خالد&#9;أنثى"></textarea></div>
+      <div class="actions"><button class="btn ghost" id="add-bulk">نسخ / إضافة الطلاب</button></div>
+      <ul class="list" id="student-list"></ul><p class="count-note" id="student-count"></p>
+    </div>
+    <div id="manage-subject-stage" class="card" style="display:none">
+      <h2>إدارة المواد</h2><p class="hint">اختر مادة جاهزة أو أضف مادة جديدة. ستظهر المواد في شاشة إدخال الدرجات.</p>
+      <div class="add-row"><div class="field"><label for="new-subject">اسم المادة</label><input id="new-subject" type="text" placeholder="مثال: الرياضيات" autocomplete="off"></div><button class="btn" id="add-subject" style="align-self:end">إضافة مادة</button></div>
+      <div class="presets" id="subject-presets"></div><ul class="list" id="subject-list"></ul><p class="count-note" id="subject-count"></p>
     </div>
   </section>
 
@@ -504,6 +474,8 @@ var ui = {
   entryMonth:0,
   entryClass:"الكل",
   entryStage:0,
+  manageStage:0,
+  manageClass:"",
   finalSubject: state.subjects.length ? state.subjects[0].id : null,
   finalSort:"name",
   allSort:"rank",
@@ -799,41 +771,29 @@ function renderAll(){
 /* ---------- 4) Students & subjects ---------- */
 function renderManage(){
   sortStudents();
-  var sl = document.getElementById("student-list");
-  var classOptions='<option value="">غير محدد</option>'+state.classes.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>';}).join("");
-  sl.innerHTML = state.students.map(function(stu, i){
-    return '<li><span class="idx num">' + (i + 1) + '</span>' +
-      '<input type="text" value="' + esc(stu.name) + '" data-rename-student="' + stu.id + '" aria-label="اسم الطالب" />' +
-      '<select data-student-class="' + stu.id + '" aria-label="صف الطالب">' + classOptions + '</select>' +
-      '<span class="meta">' + esc(stu.gender || "غير محدد") + '</span>' +
-      '<button class="icon-btn" data-delete-student="' + stu.id + '">حذف</button></li>';
-  }).join("");
-  sl.querySelectorAll("[data-student-class]").forEach(function(sel){
-    var stu=state.students.find(function(x){return x.id===sel.dataset.studentClass;});
-    sel.value=stu?stu.className||"":"";
-  });
-  document.getElementById("class-list").innerHTML=state.classes.map(function(c){return '<span class="chip">'+esc(c)+' <button type="button" data-delete-class="'+esc(c)+'" aria-label="حذف الصف">×</button></span>';}).join("");
-  document.getElementById("class-count").textContent="عدد الصفوف: "+state.classes.length;
-  document.getElementById("student-count").textContent = state.students.length
-    ? "عدد الطلاب: " + state.students.length : "لا يوجد طلاب بعد — أضف أول اسم من الأعلى.";
-
-  var existing = state.subjects.map(function(x){ return x.name.trim(); });
-  document.getElementById("subject-presets").innerHTML = PRESET_SUBJECTS.map(function(name){
-    var added = existing.indexOf(name) >= 0;
-    return '<button data-preset="' + esc(name) + '"' + (added ? " disabled" : "") + '>' +
-      (added ? "✓ " : "+ ") + esc(name) + '</button>';
-  }).join("");
-  var bl = document.getElementById("subject-list");
-  bl.innerHTML = state.subjects.map(function(sub, i){
-    return '<li><span class="idx num">' + (i + 1) + '</span>' +
-      '<input type="text" value="' + esc(sub.name) + '" data-rename-subject="' + sub.id + '" aria-label="اسم المادة" />' +
-      '<span class="meta">من ' + fmt(subjectMax()) + '</span>' +
-      '<button class="icon-btn" data-delete-subject="' + sub.id + '">حذف</button></li>';
-  }).join("");
-  document.getElementById("subject-count").textContent = state.subjects.length
-    ? "عدد المواد: " + state.subjects.length + " · مجموع كل مادة من " + fmt(subjectMax()) +
-      " · المجموع الكلي من " + fmt(state.subjects.length * subjectMax())
-    : "لا توجد مواد بعد.";
+  var stage=Number(ui.manageStage||0);
+  var classNames=state.classes.slice();
+  if(!classNames.length)classNames=Array.from(new Set(state.students.map(function(st){return String(st.className||"").trim();}).filter(Boolean)));
+  document.getElementById("manage-class-stage").style.display=stage===0?"":"none";
+  document.getElementById("manage-student-stage").style.display=stage===1?"":"none";
+  document.getElementById("manage-subject-stage").style.display=stage===2?"":"none";
+  document.getElementById("manage-screen-title").textContent=stage===0?"أسماء الطلاب — الصفوف":stage===1?"أسماء طلاب "+ui.manageClass:"المواد الدراسية";
+  document.getElementById("class-list").innerHTML=classNames.map(function(c){return '<button type="button" class="btn ghost" data-manage-class="'+esc(c)+'">'+esc(c)+' <span class="meta">›</span></button>';}).join("");
+  document.getElementById("class-count").textContent="عدد الصفوف: "+classNames.length;
+  if(stage===1){
+    document.getElementById("student-stage-title").textContent="أسماء طلاب "+ui.manageClass;
+    var selected=state.students.filter(function(st){return String(st.className||"").trim()===ui.manageClass;});
+    var classOptions='<option value="'+esc(ui.manageClass)+'">'+esc(ui.manageClass)+'</option>'+classNames.filter(function(c){return c!==ui.manageClass;}).map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>';}).join("");
+    document.getElementById("student-list").innerHTML=selected.map(function(stu,i){
+      return '<li><span class="idx num">'+(i+1)+'</span><input type="text" value="'+esc(stu.name)+'" data-rename-student="'+stu.id+'" aria-label="اسم الطالب"><select data-student-class="'+stu.id+'" aria-label="صف الطالب">'+classOptions+'</select><span class="meta">'+esc(stu.gender||"غير محدد")+'</span><button class="icon-btn" data-delete-student="'+stu.id+'">حذف</button></li>';
+    }).join("");
+    document.getElementById("student-list").querySelectorAll("[data-student-class]").forEach(function(sel){var stu=state.students.find(function(x){return x.id===sel.dataset.studentClass;});sel.value=stu?stu.className||ui.manageClass:ui.manageClass;});
+    document.getElementById("student-count").textContent="عدد طلاب الصف: "+selected.length;
+  }
+  var existing=state.subjects.map(function(x){return x.name.trim();});
+  document.getElementById("subject-presets").innerHTML=PRESET_SUBJECTS.map(function(name){var added=existing.indexOf(name)>=0;return '<button data-preset="'+esc(name)+'"'+(added?" disabled":"")+'>'+(added?"✓ ":"+ ")+esc(name)+'</button>';}).join("");
+  document.getElementById("subject-list").innerHTML=state.subjects.map(function(sub,i){return '<li><span class="idx num">'+(i+1)+'</span><input type="text" value="'+esc(sub.name)+'" data-rename-subject="'+sub.id+'" aria-label="اسم المادة"><span class="meta">من '+fmt(subjectMax())+'</span><button class="icon-btn" data-delete-subject="'+sub.id+'">حذف</button></li>';}).join("");
+  document.getElementById("subject-count").textContent=state.subjects.length?"عدد المواد: "+state.subjects.length+" · مجموع كل مادة من "+fmt(subjectMax()):"لا توجد مواد بعد.";
 }
 function normalizeGender(value){
   var v = String(value || "").trim().toLowerCase();
@@ -857,7 +817,7 @@ function addStudents(rows){
     var name = String(record.name || "").trim();
     if(!name) return;
     if(existing.indexOf(name) >= 0){ skipped++; return; }
-    state.students.push({ id:uid(), name:name, gender:normalizeGender(record.gender), className:String(record.className || "").trim() });
+    state.students.push({ id:uid(), name:name, gender:normalizeGender(record.gender), className:String(record.className || (ui.manageStage===1?ui.manageClass:"") || "").trim() });
     existing.push(name);
     added++;
   });
@@ -1036,7 +996,9 @@ document.addEventListener("click", function(e){
   if(e.target.closest("[data-home]")){showHome();return;}
   if(e.target.closest("[data-section-back]")){if(ui.tab==="entry" && Number(ui.entryStage||0)>0){ui.entryStage=Math.max(0,Number(ui.entryStage)-1);renderEntry();}else{showHome();}return;}
   var tile=e.target.closest("[data-open-tab]");
-  if(tile){switchTab(tile.dataset.openTab);return;}
+  if(tile){if(tile.dataset.openTab==="subjects"){ui.manageStage=2;switchTab("manage");}else{if(tile.dataset.openTab==="manage")ui.manageStage=0;switchTab(tile.dataset.openTab);}return;}
+  var classTile=e.target.closest("[data-manage-class]");if(classTile){ui.manageClass=classTile.dataset.manageClass;ui.manageStage=1;renderManage();return;}
+  if(e.target.closest("[data-manage-back]")){if(ui.manageStage===1){ui.manageStage=0;renderManage();}else if(ui.manageStage===2){showHome();}else{showHome();}return;}
   var semPick=e.target.closest("[data-wiz-sem]");
   if(semPick){ui.entrySem=semPick.dataset.wizSem;ui.entryStage=1;renderEntry();return;}
   var classPick=e.target.closest("[data-wiz-class]");
@@ -1106,7 +1068,7 @@ document.getElementById("add-class").addEventListener("click",function(){
 document.getElementById("new-class").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();document.getElementById("add-class").click();}});
 document.getElementById("add-student").addEventListener("click", function(){
   var input = document.getElementById("new-student");
-  if(addStudents([{name:input.value, gender:"غير محدد"}])) input.value = "";
+  if(addStudents([{name:input.value, gender:"غير محدد", className:ui.manageClass}])) input.value = "";
   input.focus();
 });
 document.getElementById("new-student").addEventListener("keydown", function(e){
@@ -1117,7 +1079,7 @@ document.getElementById("add-bulk").addEventListener("click", function(){
   var rows = area.value.split(/\r?\n/).map(function(line){
     var cols = line.split(/\t|,/).map(function(x){ return x.trim(); });
     if(!cols[0]) return null;
-    return {name:cols[0], gender:cols[1] || "غير محدد", className:cols[2] || ""};
+    return {name:cols[0], gender:cols[1] || "غير محدد", className:cols[2] || (ui.manageStage===1?ui.manageClass:"")};
   }).filter(Boolean);
   if(addStudents(rows)) area.value = "";
 });
